@@ -41,11 +41,14 @@ for i in range(1, 101):
             previous["vendor"], previous["bill_number"],
             previous["bill_date"], previous["amount"]
         )
+    # Duplicate rows reuse a date string from the earlier bill; convert it
+    # back to a date before doing date arithmetic.
+    submission_base = bill_date if isinstance(bill_date, date) else date.fromisoformat(bill_date)
     claims.append({
         "claim_id": claim_id, "employee_id": employee_id,
         "grade": random.choice(grades), "trip_purpose": random.choice(purposes),
         "travel_start": start.isoformat(), "travel_end": end.isoformat(),
-        "submitted_at": (bill_date + timedelta(days=random.randint(1, 20))).isoformat()
+        "submitted_at": (submission_base + timedelta(days=random.randint(1, 20))).isoformat()
     })
     bills.append({
         "bill_id": f"BILLROW{i:04d}", "claim_id": claim_id,
