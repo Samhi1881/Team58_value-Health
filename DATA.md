@@ -100,3 +100,18 @@ WHERE employee_id = 'EMP025'
 ORDER BY bill_date DESC
 LIMIT 20;
 ```
+
+### Sealed test file fingerprint
+
+The SHA-256 hash was calculated locally for `data/sealed/sealed_test.csv` after generating the seed-58 split.
+
+- Algorithm: SHA-256
+- Hash: `55DB829E0A44B147E80F01F95FC6DA51E38468602E9237DFBE029CBD95157B7D`
+
+To verify the file has not changed, run:
+
+```powershell
+Get-FileHash data/sealed/sealed_test.csv -Algorithm SHA256
+```
+
+Do not use the sealed test file for model or policy tuning. If the file is regenerated or changed, its hash will change and must be recorded again.
