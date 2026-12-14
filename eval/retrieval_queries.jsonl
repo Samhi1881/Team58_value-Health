@@ -1,0 +1,24 @@
+{"query": "employee forgot to fill in the purpose of the trip", "rule": "R1"}
+{"query": "claim has no travel end date on the form", "rule": "R1"}
+{"query": "receipt is unreadable, cannot see who issued it or the total", "rule": "R2"}
+{"query": "tax number on the invoice looks wrong", "rule": "R2"}
+{"query": "spent 950 on food in a single day", "rule": "R3"}
+{"query": "lunch and dinner together cost more than allowed for the day", "rule": "R3"}
+{"query": "taxi taken at 5 in the evening to the client office", "rule": "R4"}
+{"query": "uber ride at 2 am after a delayed flight", "rule": "R4"}
+{"query": "stayed in a room costing 6000 a night", "rule": "R5"}
+{"query": "expensive lodging without manager sign-off", "rule": "R5"}
+{"query": "junior employee booked first AC", "rule": "R6"}
+{"query": "ticket in a higher coach than allowed", "rule": "R6"}
+{"query": "receipt is from a week before the trip started", "rule": "R7"}
+{"query": "expense happened after the employee returned home", "rule": "R7"}
+{"query": "this receipt was submitted last month as well", "rule": "R8"}
+{"query": "two identical invoices with the same number", "rule": "R8"}
+{"query": "the line items do not add up to the amount charged", "rule": "R9"}
+{"query": "invoice shows two different grand totals", "rule": "R9"}
+{"query": "claim filed two months after travel", "rule": "R10"}
+{"query": "employee sent the expenses very late", "rule": "R10"}
+{"query": "dinner bill includes two beers", "rule": "R11"}
+{"query": "bought cigarettes and shampoo on the trip", "rule": "R11"}
+{"query": "a single invoice of 15000 from a G2 employee", "rule": "R12"}
+{"query": "one very large receipt above what the grade permits", "rule": "R12"}
