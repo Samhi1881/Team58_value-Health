@@ -103,10 +103,15 @@ LIMIT 20;
 
 ### Sealed test file fingerprint
 
-The SHA-256 hash was calculated locally for `data/sealed/sealed_test.csv` after generating the seed-58 split.
+The SHA-256 hash was calculated locally for `data/sealed/sealed_test.csv` after regenerating the seed-58 employee-grouped split.
 
 - Algorithm: SHA-256
-- Hash: `55DB829E0A44B147E80F01F95FC6DA51E38468602E9237DFBE029CBD95157B7D`
+- Hash: `E28173955D2B2A1408378D689C3A07413EA5245EE64D4801171C58B83F3B40D7`
+- Development split: 67 claims across 18 employees
+- Sealed test split: 33 claims across 7 employees
+- Employee overlap: 0
+
+The split script groups claims by employee before assigning employees to development or sealed test, preventing an employee from appearing in both sets. Because groups contain different numbers of claims, the resulting split is 67/33 rather than exactly 70/30.
 
 To verify the file has not changed, run:
 
