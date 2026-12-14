@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16
+    container_name: valuehealth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: valuehealth
+      POSTGRES_USER: valuehealth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-valuehealth_local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - valuehealth_pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/indexes.sql:/docker-entrypoint-initdb.d/02-indexes.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U valuehealth -d valuehealth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  valuehealth_pgdata:
