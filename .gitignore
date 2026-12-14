@@ -5,3 +5,4 @@ __pycache__/
 data/generated/
 data/sealed/
 .pytest_cache/
+.llm_cache/
