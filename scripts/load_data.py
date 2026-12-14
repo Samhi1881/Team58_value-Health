@@ -44,7 +44,7 @@ with psycopg.connect(**DB) as conn:
                 """INSERT INTO bills
                    (bill_id, claim_id, vendor, bill_number, bill_date, amount, category, gst_number, raw_bill)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                   ON CONFLICT (bill_id) DO NOTHING""",
+                   ON CONFLICT DO NOTHING""",
                 (row["bill_id"], row["claim_id"], row["vendor"], row["bill_number"],
                  row["bill_date"], row["amount"], row["category"], row["gst_number"],
                  json.dumps(json.loads(row["raw_bill"])))
