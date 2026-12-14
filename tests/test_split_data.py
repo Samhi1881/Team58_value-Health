@@ -12,7 +12,7 @@ from split_data import split_claim_rows
 class SplitDataTests(unittest.TestCase):
     def test_employee_ids_do_not_overlap_between_splits(self):
         rows = []
-        for employee_number in range(1, 11):
+        for employee_number in range(1, 16):
             for claim_number in range(3):
                 rows.append({
                     "claim_id": f"CLM{employee_number:02d}{claim_number}",
