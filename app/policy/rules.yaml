@@ -1,0 +1,163 @@
+# Expense policy v1 (synthetic, for the ValueHealth hackathon).
+# Single source of truth: the engine reads the params, RAG indexes the rule text,
+# docs/policy_v1.md is generated from this file (python -m app.policy.loader --markdown).
+# Enabling a draft rule on kickoff day = set active: true here + the check in the engine.
+
+version: 1
+labels: [approve, reject, needs_more_info]
+
+params:
+  meal_daily_cap: 800                 # INR per employee per calendar day, all meal bills summed
+  cab_allowed_from: "21:00"           # 21:00-23:59 allowed
+  cab_night_until: "06:00"            # 00:00-05:59 allowed only with a reason (needs_more_info)
+  hotel_approval_threshold: 4000      # INR per night; above this an approval_ref is required
+  submit_within_days: 30              # days from travel_end to submitted_at
+  # PROPOSED values, to be agreed with the team (G1 = most junior, G4 = most senior).
+  single_bill_limit_by_grade: {G1: 5000, G2: 8000, G3: 12000, G4: 20000}
+  train_class_by_grade:
+    G1: [SL, 3A]
+    G2: [SL, 3A, CC]
+    G3: [SL, 3A, CC, 2A]
+    G4: [SL, 3A, CC, 2A, EC, 1A]
+  # R6 partial payment. PLACEHOLDER factors agreed by the team, not real railway fares:
+  # cost of each class relative to Sleeper for the same journey.
+  train_class_factor: {SL: 1.0, CC: 2.0, 3A: 2.6, 2A: 3.8, EC: 4.0, 1A: 6.3}
+  # Maximum paid for a ticket above the employee's class, by distance on the ticket.
+  train_partial_cap_by_km: [[500, 1500], [1000, 3000], [null, 5000]]   # [up to km, max INR]; null = no upper bound
+  train_partial_cap_no_distance: 3000
+  # Draft-rule params (used only when R13-R15 are active).
+  meal_itemised_threshold: 400        # INR; a meal bill above this must be itemised
+  hotel_max_nights_without_approval: 5
+
+# First match wins. A claim that violates several rules gets the first one in this list.
+# Order (agreed with the team 2026-12-14):
+#   1) completeness: no other check can be trusted without the data (R1, R2);
+#   2) fraud / bill integrity (R8 duplicate, R9 arithmetic);
+#   3) hard rejects (R7, R10, R4);
+#   4) fixable: only an approval or a document is missing (R5, R12, drafts R14, R13, R15);
+#   5) partial approval: only the allowed part is paid (R6, R11, then R3).
+# Inactive rules are skipped. R0 applies only when nothing else matched.
+precedence: [R1, R2, R8, R9, R7, R10, R4, R5, R12, R14, R13, R15, R6, R11, R3]
+
+rules:
+  - id: R0
+    title: No violation
+    decision: approve
+    active: true
+    text: The claim is approved when no other active rule is violated.
+    keywords: [approved, valid, compliant, ok]
+
+  - id: R1
+    title: Claim form complete
+    decision: needs_more_info
+    active: true
+    text: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date.
+    keywords: [form, employee, grade, purpose, travel dates, missing field, incomplete]
+
+  - id: R2
+    title: Bill details and GST
+    decision: needs_more_info
+    active: true
+    text: Every bill must show the vendor, bill date and amount. If GST is charged, the bill must show a valid 15-character GSTIN with a state code from 01 to 38.
+    keywords: [vendor, date, amount, gst, gstin, missing, unreadable, tax number]
+
+  - id: R3
+    title: Daily meal cap
+    decision: approve
+    partial: true
+    active: true
+    text: Meals are capped at INR 800 per employee per calendar day, summed over all meal bills for that day. Meals up to the cap are reimbursed; the amount above the cap is not reimbursed.
+    keywords: [meal, food, restaurant, lunch, dinner, breakfast, cap, daily limit]
+
+  - id: R4
+    title: Cab timing
+    decision: reject
+    alt_decision: needs_more_info
+    alt_when: the ride starts between 00:00 and 05:59
+    active: true
+    text: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport. A ride starting between 00:00 and 05:59 needs a short business reason before it is reimbursed. Other daytime rides are not reimbursable.
+    keywords: [cab, taxi, ride, uber, ola, night, 9 pm, midnight, early morning, airport]
+
+  - id: R5
+    title: Hotel approval
+    decision: needs_more_info
+    active: true
+    text: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+    keywords: [hotel, stay, room, night, lodging, approval, tariff]
+
+  - id: R6
+    title: Train class by grade
+    decision: approve
+    partial: true
+    alt_decision: needs_more_info
+    alt_when: the travel class cannot be read from the ticket
+    active: true
+    text: "Train travel should be in a class allowed for the employee's grade: G1 SL or 3A; G2 also CC; G3 also 2A; G4 also EC or 1A. A ticket in a higher class is paid at the share the allowed class would have cost (ticket x allowed-class factor / travelled-class factor), up to INR 1500 for journeys up to 500 km, INR 3000 up to 1000 km, INR 5000 beyond, and INR 3000 when the distance is not shown."
+    keywords: [train, rail, class, sleeper, ac, 1a, 2a, 3a, chair car, grade, ticket, fare, upgrade]
+
+  - id: R7
+    title: Bill date within travel dates
+    decision: reject
+    active: true
+    text: The bill date must fall between the travel start date and travel end date of the claim, both dates included.
+    keywords: [bill date, travel dates, outside trip, before trip, after trip]
+
+  - id: R8
+    title: Duplicate bill
+    decision: reject
+    active: true
+    text: A bill with the same vendor, bill number, date and amount as a bill already claimed is a duplicate and is not reimbursable.
+    keywords: [duplicate, same bill, already claimed, resubmitted, repeated]
+
+  - id: R9
+    title: Bill arithmetic
+    decision: needs_more_info
+    active: true
+    text: The item amounts plus GST must equal the bill total. A bill whose totals do not agree needs a corrected copy.
+    keywords: [total, items, sum, gst, arithmetic, mismatch, calculation]
+
+  - id: R10
+    title: Submission deadline
+    decision: reject
+    active: true
+    text: The claim must be submitted within 30 days of the travel end date.
+    keywords: [late, submitted, deadline, 30 days, delay]
+
+  - id: R11
+    title: Alcohol and personal items
+    decision: approve
+    partial: true
+    alt_decision: needs_more_info
+    alt_when: the bill is not itemised, so the allowed part cannot be separated
+    active: true
+    text: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable. On an itemised bill only the allowed items are paid, and meals still count toward the daily meal cap. A bill that is not itemised must be resubmitted as an itemised bill.
+    keywords: [alcohol, beer, wine, liquor, whisky, cigarettes, personal, shopping, itemised]
+
+  - id: R12
+    title: Single-bill limit by grade
+    decision: needs_more_info
+    active: true
+    text: "A single bill above the employee's grade limit needs manager approval: G1 INR 5000, G2 INR 8000, G3 INR 12000, G4 INR 20000."
+    keywords: [limit, grade, single bill, high amount, manager approval, expensive]
+
+  # Drafts, off until announced at kickoff.
+  - id: R13
+    title: Weekend claim note
+    decision: needs_more_info
+    active: false
+    text: A bill dated on a Saturday or Sunday needs a manager note explaining the business purpose.
+    keywords: [weekend, saturday, sunday, manager note]
+
+  - id: R14
+    title: Itemised meal bill
+    decision: needs_more_info
+    active: false
+    text: A meal bill above INR 400 must be itemised.
+    keywords: [meal, itemised, itemized, items, breakdown]
+
+  - id: R15
+    title: Long hotel stay
+    decision: needs_more_info
+    active: false
+    text: A hotel stay of more than 5 nights needs prior approval.
+    keywords: [hotel, long stay, nights, extended stay, approval]
