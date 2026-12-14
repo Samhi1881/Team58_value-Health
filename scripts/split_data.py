@@ -1,6 +1,7 @@
-"""Create a reproducible 70/30 claim split; do not tune on sealed_test.csv."""
+"""Create a reproducible employee-grouped 70/30 claim split."""
 import csv
 import random
+from collections import defaultdict
 from pathlib import Path
 
 SEED = 58
@@ -12,10 +13,32 @@ OUT.mkdir(parents=True, exist_ok=True)
 with SOURCE.open(newline="", encoding="utf-8") as handle:
     rows = list(csv.DictReader(handle))
 
-random.Random(SEED).shuffle(rows)
-test_count = max(30, round(len(rows) * 0.30))
-test_rows = rows[:test_count]
-dev_rows = rows[test_count:]
+if not rows:
+    raise ValueError("No claims found. Run scripts/generate_data.py first.")
+
+# Keep every employee's claims together to prevent employee overlap
+# between development and sealed test data.
+groups = defaultdict(list)
+for row in rows:
+    groups[row["employee_id"]].append(row)
+
+employee_ids = list(groups)
+random.Random(SEED).shuffle(employee_ids)
+
+target_test_count = max(30, round(len(rows) * 0.30))
+test_rows = []
+test_employees = set()
+
+for employee_id in employee_ids:
+    if len(test_rows) >= target_test_count:
+        break
+    test_rows.extend(groups[employee_id])
+    test_employees.add(employee_id)
+
+dev_rows = [
+    row for row in rows
+    if row["employee_id"] not in test_employees
+]
 
 def save(name, data):
     with (OUT / name).open("w", newline="", encoding="utf-8") as handle:
@@ -25,6 +48,15 @@ def save(name, data):
 
 save("dev_claims.csv", dev_rows)
 save("sealed_test.csv", test_rows)
+
+dev_employees = {row["employee_id"] for row in dev_rows}
+overlap = dev_employees.intersection(test_employees)
+if overlap:
+    raise RuntimeError(f"Employee leakage detected: {sorted(overlap)}")
+
 print(f"Development claims: {len(dev_rows)}")
 print(f"Sealed test claims: {len(test_rows)}")
+print(f"Development employees: {len(dev_employees)}")
+print(f"Sealed test employees: {len(test_employees)}")
+print("Employee overlap: 0")
 print("Do not inspect or tune against sealed_test.csv.")
