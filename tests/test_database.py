@@ -12,7 +12,7 @@ import uuid
 
 import psycopg
 from psycopg.types.json import Jsonb
-from psycopg.errors import CheckViolation, UniqueViolation
+from psycopg.errors import CheckViolation, ForeignKeyViolation, UniqueViolation
 
 
 def connect():
@@ -83,6 +83,54 @@ class DatabaseTests(unittest.TestCase):
                     VALUES (%s, CURRENT_DATE, %s, %s, %s, %s)
                     """,
                     ("TEST_EMP", "Test Vendor", str(uuid.uuid4()), 0, "meal"),
+                )
+
+    def test_claim_requires_existing_employee(self):
+        with self.assertRaises(ForeignKeyViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO claims
+                    (claim_id, employee_id, grade, trip_purpose,
+                     travel_start, travel_end, submitted_at)
+                    VALUES (%s, %s, %s, %s, CURRENT_DATE, CURRENT_DATE, CURRENT_DATE)
+                    """,
+                    (str(uuid.uuid4()), "EMP_DOES_NOT_EXIST", "G1", "test"),
+                )
+
+    def test_bill_requires_existing_claim(self):
+        with self.assertRaises(ForeignKeyViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO bills
+                    (bill_id, claim_id, vendor, bill_number, bill_date,
+                     amount, category, gst_number, raw_bill)
+                    VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s)
+                    """,
+                    (
+                        str(uuid.uuid4()), "CLAIM_DOES_NOT_EXIST",
+                        "Test Vendor", str(uuid.uuid4()), 100, "meal", None, Jsonb({}),
+                    ),
+                )
+
+    def test_travel_end_cannot_precede_travel_start(self):
+        employee_id = self.conn.execute(
+            "SELECT employee_id FROM employees LIMIT 1"
+        ).fetchone()
+        self.assertIsNotNone(employee_id, "Load generated employees before running tests.")
+
+        with self.assertRaises(CheckViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO claims
+                    (claim_id, employee_id, grade, trip_purpose,
+                     travel_start, travel_end, submitted_at)
+                    VALUES (%s, %s, %s, %s, DATE '2026-12-10',
+                            DATE '2026-12-09', DATE '2026-12-11')
+                    """,
+                    (str(uuid.uuid4()), employee_id[0], "G1", "test"),
                 )
 
     def test_invalid_history_category_is_rejected(self):
