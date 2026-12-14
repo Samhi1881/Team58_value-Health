@@ -53,7 +53,8 @@ for i in range(1, 101):
     bills.append({
         "bill_id": f"BILLROW{i:04d}", "claim_id": claim_id,
         "vendor": vendor, "bill_number": bill_number,
-        "bill_date": bill_date.isoformat(), "amount": f"{amount:.2f}",
+        "bill_date": bill_date if isinstance(bill_date, str) else bill_date.isoformat(),
+        "amount": f"{amount:.2f}",
         "category": category, "gst_number": "" if i % 13 == 0 else "29ABCDE1234F1Z5",
         "raw_bill": '{"source":"synthetic","ocr_quality":"normal"}'
     })
