@@ -1,0 +1,101 @@
+"""Integration tests for the ValueHealth PostgreSQL data layer.
+
+Run from the repository root:
+    py -m unittest discover -s tests -v
+
+The tests use savepoints and roll back their changes; they do not alter
+the generated dataset.
+"""
+import os
+import unittest
+import uuid
+
+import psycopg
+from psycopg.errors import CheckViolation, UniqueViolation
+
+
+def connect():
+    return psycopg.connect(
+        host=os.getenv("DB_HOST", "localhost"),
+        port=os.getenv("DB_PORT", "5432"),
+        dbname=os.getenv("DB_NAME", "valuehealth"),
+        user=os.getenv("DB_USER", "valuehealth"),
+        password=os.getenv("DB_PASSWORD", "valuehealth_local"),
+    )
+
+
+class DatabaseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.conn = connect()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.conn.close()
+
+    def test_duplicate_bill_is_rejected(self):
+        row = self.conn.execute(
+            """
+            SELECT claim_id, vendor, bill_number, bill_date, amount,
+                   category, gst_number, raw_bill
+            FROM bills
+            LIMIT 1
+            """
+        ).fetchone()
+        self.assertIsNotNone(row, "Load generated bills before running tests.")
+
+        with self.assertRaises(UniqueViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO bills
+                    (bill_id, claim_id, vendor, bill_number, bill_date,
+                     amount, category, gst_number, raw_bill)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (str(uuid.uuid4()), *row),
+                )
+
+    def test_daily_meal_cap_query_finds_violations(self):
+        count = self.conn.execute(
+            """
+            SELECT COUNT(*)
+            FROM (
+                SELECT c.employee_id, b.bill_date
+                FROM bills b
+                JOIN claims c ON c.claim_id = b.claim_id
+                WHERE b.category = 'meal'
+                GROUP BY c.employee_id, b.bill_date
+                HAVING SUM(b.amount) > 800
+            ) AS violations
+            """
+        ).fetchone()[0]
+        self.assertGreater(count, 0, "Expected synthetic data to contain meal-cap cases.")
+
+    def test_non_positive_history_amount_is_rejected(self):
+        with self.assertRaises(CheckViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO claims_history
+                    (employee_id, bill_date, vendor, bill_number, amount, category)
+                    VALUES (%s, CURRENT_DATE, %s, %s, %s, %s)
+                    """,
+                    ("TEST_EMP", "Test Vendor", str(uuid.uuid4()), 0, "meal"),
+                )
+
+    def test_invalid_history_category_is_rejected(self):
+        with self.assertRaises(CheckViolation):
+            with self.conn.transaction():
+                self.conn.execute(
+                    """
+                    INSERT INTO claims_history
+                    (employee_id, bill_date, vendor, bill_number, amount, category)
+                    VALUES (%s, CURRENT_DATE, %s, %s, %s, %s)
+                    """,
+                    ("TEST_EMP", "Test Vendor", str(uuid.uuid4()), 100, "invalid"),
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
