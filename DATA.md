@@ -26,3 +26,77 @@ Claims contain claim ID, employee ID, grade, trip purpose, travel start/end and 
 
 ## Known gaps and biases
 The first version uses a small fixed vendor list and simple amount/date distributions. It is suitable for testing schema, constraints and query plans, but not for claiming real-world fraud detection performance. The generator includes deliberate exact duplicates and some missing GST values. Labels and policy outcomes must be reviewed and added by the team before evaluation.
+
+
+## Local database validation (2026-12-14)
+
+The following checks were run against the generated seed-58 dataset in PostgreSQL 16.
+
+### Loaded row counts
+
+| Table | Generated | Loaded |
+|---|---:|---:|
+| claims | 100 | 100 |
+| bills | 100 | 97 |
+| claims_history | 50,000 | 50,000 |
+
+Three bill rows were intentionally duplicated in the generated CSV and were rejected by the unique index `uq_bills_duplicate_key`:
+
+| Vendor | Bill number | Bill date | Amount |
+|---|---|---|---:|
+| Cedar Stay | BILL-00019 | 2026-06-09 | 650.00 |
+| Olive Kitchen | BILL-00044 | 2026-08-14 | 799.00 |
+| Rapid Rail | BILL-00069 | 2026-06-12 | 650.00 |
+
+The duplicate key is `lower(vendor), bill_number, bill_date, amount`. The loader uses `ON CONFLICT DO NOTHING`, so only one row per duplicate key is stored. A grouped duplicate query against the loaded `bills` table returned no duplicate groups.
+
+### Daily meal-cap query
+
+The SQL aggregation grouped meal bills by employee and bill date, then filtered groups with `SUM(amount) > 800`. It returned 11 employee-date combinations over the ₹800 cap in this generated dataset. This is a rule-check result, not a fraud label.
+
+### Query-plan evidence
+
+Query:
+```sql
+EXPLAIN ANALYZE
+SELECT *
+FROM claims_history
+WHERE employee_id = 'EMP025'
+ORDER BY bill_date DESC
+LIMIT 20;
+```
+
+Observed plans on the local machine:
+
+| Plan | Access path | Execution time |
+|---|---|---:|
+| Normal planner | Backward Index Scan using `idx_history_employee_date` | 36.438 ms |
+| Sequential scan forced for comparison | Seq Scan + Sort | 396.596 ms |
+
+The sequential-scan comparison was run in the same psql command/session after setting `enable_indexscan`, `enable_indexonlyscan`, and `enable_bitmapscan` to off. It scanned 50,000 rows and removed 49,888 rows by the employee filter. The normal plan used the index on `(employee_id, bill_date)` and did not need a separate sort.
+
+These are single-run local observations, not a controlled benchmark or a guaranteed speedup. PostgreSQL cache state, machine load and planning overhead can affect timings. The index-scan-disabled bitmap plan was also observed during testing; it still used a Bitmap Index Scan and is not a sequential scan.
+
+### Reproduce the checks
+
+```powershell
+docker compose up -d db
+py -m pip install -r requirements.txt
+py scripts/generate_data.py
+py scripts/split_data.py
+py scripts/load_data.py
+```
+
+Run the query-plan SQL above for the normal plan. To force a sequential scan for comparison, use the same session:
+
+```sql
+SET enable_indexscan TO off;
+SET enable_indexonlyscan TO off;
+SET enable_bitmapscan TO off;
+EXPLAIN ANALYZE
+SELECT *
+FROM claims_history
+WHERE employee_id = 'EMP025'
+ORDER BY bill_date DESC
+LIMIT 20;
+```
