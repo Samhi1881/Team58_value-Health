@@ -11,6 +11,7 @@ import unittest
 import uuid
 
 import psycopg
+from psycopg.types.json import Jsonb
 from psycopg.errors import CheckViolation, UniqueViolation
 
 
@@ -53,7 +54,7 @@ class DatabaseTests(unittest.TestCase):
                      amount, category, gst_number, raw_bill)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
-                    (str(uuid.uuid4()), *row),
+                    (str(uuid.uuid4()), *row[:-1], Jsonb(row[-1])),
                 )
 
     def test_daily_meal_cap_query_finds_violations(self):
