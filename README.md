@@ -17,8 +17,8 @@ The final decision is made by the deterministic rule engine. An optional LLM can
 | Member | Team member | GitHub | Main contribution |
 |---|---|---|---|
 | Member 1 | **Gorantla Samhitha** | [Samhi1881](https://github.com/Samhi1881) | Synthetic data generation and split, PostgreSQL schema, constraints, seed/load workflow, duplicate detection, cross-claim SQL, indexes, query-plan evidence, data validation and database tests. |
-| Member 2 | **Sabari LRM** | [SabariLRM](https://github.com/SabariLRM) | Policy configuration, bill extraction, RAG/reason generation, evaluation harness and AI usage log. |
-| Member 3 | **Adithya Rajesh** | [adithyx-0](https://github.com/adithyx-0) | Rule engine, FastAPI backend, transactional persistence, audit logs, Streamlit UI, API tests and Docker application deployment. |
+| Member 2 | **Adithya Rajesh** | [adithyx-0](https://github.com/adithyx-0) | Bill-field extraction, Gemini-assisted extraction, RAG/BM25 policy retrieval, citation validation, LLM evaluation and extraction/retrieval result analysis. See [Member 2 results](docs/results/member2/README.md). |
+| Member 3 | **Sabari LRM** | [SabariLRM](https://github.com/SabariLRM) | Deterministic policy/rule engine, decision evaluation, FastAPI application/API performance, application results and rule-engine test coverage. See [Member 3 results](docs/results/member3/README.md). |
 
 Each member is required to make commits from their own GitHub account. The table records workstream ownership; verify all three author accounts in the repository commit history before submission. A role description is not proof of an individual commit.
 
