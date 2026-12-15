@@ -30,8 +30,7 @@ def load_engine():
         from app.engine import decide
         return decide
     except ModuleNotFoundError as err:
-        if err.name not in ("app.engine",):
-            print(f"WARNING: app.engine failed to import ({err}); using keyword baseline", file=sys.stderr)
+        print(f"WARNING: engine dependency is unavailable ({err}); using keyword baseline", file=sys.stderr)
         return None
     except Exception as err:
         print(f"WARNING: app.engine failed to import ({err!r}); using keyword baseline", file=sys.stderr)
