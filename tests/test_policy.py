@@ -46,7 +46,8 @@ class PolicyTests(unittest.TestCase):
         r11 = self.policy.rule("R11")
         self.assertEqual((r11.decision, r11.partial, r11.alt_decision), ("approve", True, "needs_more_info"))
         order = self.policy.ordered_active_ids()
-        self.assertEqual(order[-2:], ["R11", "R3"])
+        self.assertLess(order.index("R11"), order.index("R14"))
+        self.assertLess(order.index("R14"), order.index("R3"))
 
     def test_train_allowed_class_pays_full_ticket(self):
         self.assertEqual(self.policy.train_payable("G1", "3A", 2000), (2000, False))
