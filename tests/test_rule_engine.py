@@ -549,15 +549,16 @@ class RuleEngineTests(unittest.TestCase):
             prohibited_amount=Decimal("0.00"),
             itemised=True,
             raw_bill={"line_items": [
-                {"description": "Dinner", "amount": "400.00"},
+                {"description": "Dinner", "amount": "350.00"},
                 {"description": "Beer", "amount": "100.00"},
+                {"description": "Wine", "amount": "50.00"},
             ]},
         ),))
         result = evaluate_claim(claim)
         self.assertEqual(result.decision, "approve")
         self.assertTrue(result.partial_approval)
         self.assertEqual(result.primary_rule_no, "R11")
-        self.assertEqual(result.findings[[f.rule_no for f in result.findings].index("R11")].evidence["partial_excluded"][0]["prohibited_amount"], "100.00")
+        self.assertEqual(result.findings[[f.rule_no for f in result.findings].index("R11")].evidence["partial_excluded"][0]["prohibited_amount"], "150.00")
 
     def test_r12_grade_bill_limit_manager_approval(self):
         over_g1 = make_claim(
