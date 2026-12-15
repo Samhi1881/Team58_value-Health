@@ -151,7 +151,7 @@ def parse_vendor(lines):
 
 
 def parse_bill_number(text):
-    m = re.search(r"\b(?:bill|invoice|inv|receipt|booking)\s*(?:no\.?|number|#|id)\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]{2,})",
+    m = re.search(r"\b(?:bill|invoice|inv|receipt|booking|ticket)\s*(?:no\.?|number|#|id)\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]{2,})",
                   text, re.I)
     return m[1] if m else None
 
