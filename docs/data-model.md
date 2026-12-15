@@ -113,3 +113,8 @@ The planner chose a sequential scan both times because the table is small;
 these plans do not demonstrate use of the claims index. The timing difference
 is a single-run observation and should not be attributed to the index or
 statistics refresh.
+
+
+### Historical duplicate lookup
+
+A duplicate-key lookup on the 50,000-row claims_history table uses the composite expression index idx_history_duplicate_lookup on (lower(vendor), bill_number, bill_date, amount). PostgreSQL selected an Index Scan using this index. The observed execution time was 3.192 ms (planning time 12.586 ms); zero rows matched the tested key (Cedar Stay / BILL-00019 / 2026-06-09 / 650). This confirms index selection, not the existence of a matching historical record. It is a single local observation, not a controlled benchmark.
