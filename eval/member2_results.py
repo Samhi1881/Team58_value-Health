@@ -14,19 +14,14 @@ import json
 import re
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
-from app.policy.loader import load_policy  # noqa: E402
-from app.rag.reason import PARTIAL_PREFIX, PREFIX, template_reason  # noqa: E402
-from app.rag.retriever import BM25Retriever, KeywordRetriever, build_chunks  # noqa: E402
-from eval import extraction_eval, injection_eval  # noqa: E402
-from eval.data_io import load_labels, load_predictions  # noqa: E402
-from eval.metrics import evaluate  # noqa: E402
-from eval.retrieval_eval import QUERIES  # noqa: E402
-from eval.run_eval import guard_test_split  # noqa: E402
+from app.policy.loader import load_policy
+from app.rag.reason import PARTIAL_PREFIX, PREFIX, template_reason
+from app.rag.retriever import BM25Retriever, KeywordRetriever, build_chunks
+from eval import extraction_eval, injection_eval
+from eval.data_io import load_labels, load_predictions
+from eval.metrics import evaluate
+from eval.retrieval_eval import QUERIES
+from eval.run_eval import guard_test_split
 
 OUT = Path("docs/results/member2")
 LABELS = {"dev": "data/dev_labels.csv", "test": "data/test_labels.csv"}
@@ -127,6 +122,19 @@ def _sources(path):
 
 
 # ---------------------------------------------------------------- charts
+matplotlib = plt = None
+
+
+def load_matplotlib():
+    """Imported only when drawing, so the metric code (and its tests) need no matplotlib."""
+    global matplotlib, plt
+    import matplotlib as mpl
+    mpl.use("Agg")
+    import matplotlib.pyplot as pyplot
+    import matplotlib.ticker  # noqa: F401
+    matplotlib, plt = mpl, pyplot
+
+
 def style(ax, xmax=1.0, pct=True):
     ax.set_xlim(0, xmax)
     for side in ("top", "right", "left"):
@@ -300,6 +308,7 @@ def main(argv=None):
     metrics = {"test_labels_sha256": test_hash, "extraction": {k: v for k, v in ex.items() if k != "llm_call_log"},
                "retrieval": rt, "citation": ct, "decisions": dm, "injection": inj}
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2, default=list), encoding="utf-8")
+    load_matplotlib()
     chart_extraction(ex)
     chart_retrieval(rt)
     chart_citation(ct)
