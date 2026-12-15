@@ -46,7 +46,7 @@ class AuditRunTests(unittest.TestCase):
         self.assertTrue(any("keyword fallback" in w for w in result["warnings"]))
 
     def test_non_object_trace_json_is_reported(self):
-        self.trace.write_text("[]\\n", encoding="utf-8")
+        self.trace.write_text("[]" + chr(10), encoding="utf-8")
         result = audit(self.claims, self.pred, self.trace)
         self.assertTrue(any("JSON value must be an object" in p for p in result["problems"]))
 
