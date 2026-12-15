@@ -106,6 +106,12 @@ def health_check() -> HealthOut | JSONResponse:
     return HealthOut(status="ok", database="connected", rules_loaded=len(rules))
 
 
+@app.get("/version", tags=["Health"])
+def version_info() -> dict[str, str]:
+    """Return the application name and release version."""
+    return {"name": app.title, "version": app.version}
+
+
 @app.get("/rules", response_model=list[RuleOut], tags=["Rules"])
 def get_rules() -> list[RuleOut]:
     """List policy rules R0-R12 from PostgreSQL."""
