@@ -27,11 +27,6 @@ It does not remove the Docker volume. The loader uses conflict handling for exis
 - PowerShell opened at the repository root
 
 
-- Git
-- Python 3.13 or compatible Python version
-- Docker Desktop with the Linux engine running
-- PowerShell opened at the repository root
-
 ## 1. Get the latest code
 
 ```powershell
