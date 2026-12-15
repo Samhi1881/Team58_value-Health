@@ -5,11 +5,15 @@
 For each claim: extract every bill (LLM if configured, else regex), call Member 3's
 app.engine.decide(claim, bills); if the engine is missing or fails on a claim, use the keyword
 baseline for that claim. One bad claim never stops the run. Output is sorted by claim_id.
+Also writes <out>.trace.jsonl: per claim the source, a confidence score and the extracted bills
+(used by eval/coverage.py and for error analysis).
 """
 import argparse
+import json
 import os
 import sys
 
+from app.extraction.confidence import claim_confidence
 from app.extraction.llm_extractor import extract_bill
 from app.extraction.regex_extractor import extract_regex
 from app.policy.loader import load_policy
@@ -39,12 +43,24 @@ def valid(result, policy):
             and policy.is_active(result[1]))
 
 
-def predict_claim(claim, decide, policy, use_llm):
+def extract_all(claim, use_llm):
+    """(final bills, regex-only bills). Empty lists if the claim's bills cannot be read."""
+    try:
+        texts = [b.get("text") or "" for b in claim.get("bills") or []]
+        regex = [extract_regex(t) for t in texts]
+        final = [extract_bill(t) for t in texts] if use_llm else regex
+        return final, regex
+    except Exception as err:
+        print(f"WARNING: {claim.get('claim_id')}: bills could not be read ({err!r})", file=sys.stderr)
+        return [], []
+
+
+def predict_claim(claim, decide, policy, use_llm, bills=None):
     """Returns (decision, rule_no, detail, source) and never raises."""
     if decide is not None:
         try:
-            extract = extract_bill if use_llm else extract_regex
-            bills = [extract(b.get("text") or "") for b in claim.get("bills") or []]
+            if bills is None:
+                bills = extract_all(claim, use_llm)[0]
             result = decide(claim, bills)
             if valid(result, policy):
                 return (*result, "engine")
@@ -60,13 +76,18 @@ def predict_claim(claim, decide, policy, use_llm):
 def run(claims_path, out_path, use_llm=True):
     policy = load_policy()
     decide = load_engine()
-    rows, sources = [], {}
+    rows, sources, trace = [], {}, []
     for claim in load_claims(claims_path):
         cid = claim.get("claim_id")
         if not cid:
             print(f"WARNING: skipped a claim without claim_id ({claim.get('_error', 'no id')})", file=sys.stderr)
             continue
-        decision, rule_no, detail, source = predict_claim(claim, decide, policy, use_llm)
+        finals, regexes = extract_all(claim, use_llm)
+        decision, rule_no, detail, source = predict_claim(claim, decide, policy, use_llm, finals)
+        confidence, why = claim_confidence(finals, regexes, source)
+        trace.append({"claim_id": cid, "source": source, "confidence": confidence, "why": why,
+                      "decision": decision, "rule_no": rule_no, "detail": detail,
+                      "bills": [b.model_dump(mode="json") for b in finals]})
         try:
             reason = make_reason(decision, rule_no, detail, use_llm=use_llm, policy=policy)
         except Exception:
@@ -76,8 +97,15 @@ def run(claims_path, out_path, use_llm=True):
     rows.sort(key=lambda r: r[0])
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     write_predictions(out_path, rows)
+    with open(trace_path(out_path), "w", encoding="utf-8") as handle:
+        for entry in sorted(trace, key=lambda e: e["claim_id"]):
+            handle.write(json.dumps(entry) + "\n")
     print(f"wrote {len(rows)} predictions to {out_path}; sources: {sources}")
     return rows
+
+
+def trace_path(out_path):
+    return os.path.splitext(out_path)[0] + ".trace.jsonl"
 
 
 def main():
