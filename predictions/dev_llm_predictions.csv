@@ -1,0 +1,88 @@
+claim_id,decision,rule_no,reason
+DEV-00001,approve,R0,Approved according to rule R0.
+DEV-00002,approve,R0,Approved according to rule R0.
+DEV-00003,approve,R0,Approved according to rule R0.
+DEV-00004,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00005,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00006,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00007,needs_more_info,R2,More information needed because bill DEV-00007-B01 violates rule R2 Bill details and GST by missing the amount.
+DEV-00008,needs_more_info,R2,More information needed for bill DEV-00008-B01 under rule R2 as the amount is missing.
+DEV-00009,needs_more_info,R2,More information needed for bill DEV-00009-B01 under rule R2 as the bill details are incomplete due to a missing amount.
+DEV-00010,needs_more_info,R2,More information needed because bill details incomplete for DEV-00010-B01 (missing gst_number) under rule R2.
+DEV-00011,needs_more_info,R2,More information needed as bill details are incomplete for DEV-00011-B01 under rule R2 Bill details and GST.
+DEV-00012,needs_more_info,R2,More information needed because bill DEV-00012-B01 violates rule R2 as the gst_number is missing.
+DEV-00013,needs_more_info,R2,More information needed because under rule R2 the bill DEV-00013-B01 contains an invalid GSTIN 39ABCDE1234F1Z5 with an out-of-range state code.
+DEV-00014,needs_more_info,R2,More information needed because bill DEV-00014-B01 violates rule R2 Bill details and GST by providing an invalid GSTIN with state code 39.
+DEV-00015,needs_more_info,R2,More information needed as per rule R2 because the GSTIN state code 39 is invalid.
+DEV-00016,approve,R3,"Approved in part because daily meals on 2026-03-11 total INR 849.00, which exceeds the INR 800 limit specified in rule R3."
+DEV-00017,approve,R3,"Approved in part because daily meals on 2026-03-11 total INR 849.00, which exceeds the INR 800 limit specified in rule R3."
+DEV-00018,approve,R3,"Approved in part because daily meals on 2026-03-11 total INR 849.00, which exceeds the INR 800 limit specified in rule R3."
+DEV-00019,reject,R4,Rejected as per rule R4 because daytime non-airport cab rides are not reimbursable.
+DEV-00020,reject,R4,Rejected as per rule R4 because daytime non-airport cab rides are not reimbursable.
+DEV-00021,reject,R4,Rejected as per rule R4 because daytime non-airport cab rides are not reimbursable.
+DEV-00022,approve,R0,Approved according to rule R0.
+DEV-00023,approve,R0,Approved according to rule R0.
+DEV-00024,approve,R0,Approved according to rule R0.
+DEV-00025,needs_more_info,R4,"More information needed because under rule R4, the early-morning cab ride at 00:30 needs a short business reason before it is reimbursed."
+DEV-00026,needs_more_info,R4,"More information needed because under rule R4, the early-morning cab ride at 00:30 needs a short business reason before it is reimbursed."
+DEV-00027,needs_more_info,R4,"More information needed because under rule R4, the early-morning cab ride at 00:30 needs a short business reason before it is reimbursed."
+DEV-00028,approve,R0,Approved according to rule R0.
+DEV-00029,approve,R0,Approved according to rule R0.
+DEV-00030,approve,R0,Approved according to rule R0.
+DEV-00031,needs_more_info,R5,More information needed regarding rule R5 because the hotel tariff of INR 5600.00/night exceeds INR 4000 without prior approval reference.
+DEV-00032,needs_more_info,R5,More information needed regarding rule R5 because the hotel tariff of INR 5600.00/night exceeds INR 4000 without prior approval reference.
+DEV-00033,needs_more_info,R5,More information needed regarding rule R5 because the hotel tariff of INR 5600.00/night exceeds INR 4000 without prior approval reference.
+DEV-00034,approve,R0,Approved according to rule R0.
+DEV-00035,approve,R0,Approved according to rule R0.
+DEV-00036,approve,R0,Approved according to rule R0.
+DEV-00037,approve,R6,Approved in part as train class 2A for G1 is capped at INR 1368.42 of INR 2000.00 according to rule R6.
+DEV-00038,approve,R6,Approved in part as train class 2A for G1 is capped at INR 1368.42 of INR 2000.00 according to rule R6.
+DEV-00039,approve,R6,Approved in part as train class 2A for G1 is capped at INR 1368.42 of INR 2000.00 according to rule R6.
+DEV-00040,reject,R7,"Rejected because bill date 2026-03-15 falls outside travel dates 2026-03-10 to 2026-03-12, violating rule R7."
+DEV-00041,reject,R7,"Rejected because bill date 2026-03-15 falls outside travel dates 2026-03-10 to 2026-03-12, violating rule R7."
+DEV-00042,reject,R7,"Rejected because bill date 2026-03-15 falls outside travel dates 2026-03-10 to 2026-03-12, violating rule R7."
+DEV-00043,reject,R8,Rejected as per rule R8 because bill BM-15-DEV-00043 from Blue Mango Cafe on 2026-03-11 for INR 399.00 is a duplicate.
+DEV-00044,reject,R8,"Rejected under R8 (Duplicate bill): Duplicate bill BM-15-DEV-00044 from Blue Mango Cafe on 2026-03-11 for INR 399.00. Policy: A bill with the same vendor, bill number, date and amount as a bill already claimed is a duplicate and is not reimbursable."
+DEV-00045,reject,R8,Rejected as per rule R8 because duplicate bill BM-15-DEV-00045 from Blue Mango Cafe on 2026-03-11 for INR 399.00 has already been claimed.
+DEV-00046,needs_more_info,R9,More information needed under R9 (Bill arithmetic): Bill arithmetic mismatch on DEV-00046-B01: item amounts plus GST do not equal the bill total. Policy: The item amounts plus GST must equal the bill total.
+DEV-00047,needs_more_info,R9,"More information needed because under rule R9, bill arithmetic mismatch on DEV-00047-B01: item amounts plus GST do not equal the bill total."
+DEV-00048,needs_more_info,R9,"More information needed because bill arithmetic mismatch on DEV-00048-B01: item amounts plus GST do not equal the bill total, violating rule R9."
+DEV-00049,reject,R10,"Rejected because it violates rule R10 since the claim was submitted 46 days after the travel end date, which exceeds the 30-day deadline."
+DEV-00050,reject,R10,"Rejected because it violates rule R10 since the claim was submitted 46 days after the travel end date, which exceeds the 30-day deadline."
+DEV-00051,reject,R10,"Rejected because it violates rule R10 since the claim was submitted 46 days after the travel end date, which exceeds the 30-day deadline."
+DEV-00052,approve,R11,"Approved in part as INR 80.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 319.00."
+DEV-00053,approve,R11,"Approved in part as INR 80.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 319.00."
+DEV-00054,approve,R11,"Approved in part as INR 80.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 319.00."
+DEV-00055,needs_more_info,R11,More information needed because the bill is not itemised and mentions alcohol or personal items per rule R11.
+DEV-00056,needs_more_info,R11,More information needed because the bill is not itemised and mentions alcohol or personal items per rule R11.
+DEV-00057,needs_more_info,R11,More information needed because the bill is not itemised and mentions alcohol or personal items per rule R11.
+DEV-00058,needs_more_info,R12,More information needed because the single bill of INR 5400.00 exceeds the G1 limit of INR 5000 without manager approval under rule R12.
+DEV-00059,needs_more_info,R12,More information needed because the single bill of INR 5400.00 exceeds the G1 limit of INR 5000 without manager approval under rule R12.
+DEV-00060,needs_more_info,R12,More information needed because the single bill of INR 5400.00 exceeds the G1 limit of INR 5000 without manager approval under rule R12.
+DEV-00061,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+DEV-00062,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+DEV-00063,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+DEV-00064,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+DEV-00065,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+DEV-00066,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+DEV-00067,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+DEV-00068,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+DEV-00069,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+DEV-00070,needs_more_info,R1,"More information needed because under rule R1, your claim form is missing the following field: employee_id."
+DEV-00071,needs_more_info,R1,"More information needed because under rule R1, your claim form is missing the following field: employee_id."
+DEV-00072,needs_more_info,R1,"More information needed because under rule R1, your claim form is missing the following field: employee_id."
+DEV-00073,needs_more_info,R1,More information needed regarding rule R1 because the claim form is missing the grade.
+DEV-00074,needs_more_info,R1,More information needed regarding rule R1 because the claim form is missing the grade.
+DEV-00075,needs_more_info,R1,More information needed regarding rule R1 because the claim form is missing the grade.
+DEV-00076,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00077,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00078,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+DEV-00079,needs_more_info,R1,"More information needed under R1 (Claim form complete): Missing form field(s): travel_start. Policy: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date."
+DEV-00080,needs_more_info,R1,More information needed regarding rule R1 Claim form complete because the travel_start is missing from the submission.
+DEV-00081,needs_more_info,R1,More information needed regarding rule R1 Claim form complete because the travel_start is missing from the submission.
+DEV-00082,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required travel_end field is missing."
+DEV-00083,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required travel_end field is missing."
+DEV-00084,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required travel_end field is missing."
+DEV-00085,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required submission date is missing."
+DEV-00086,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required submission date is missing."
+DEV-00087,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required submission date is missing."

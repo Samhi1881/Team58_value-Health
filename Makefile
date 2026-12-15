@@ -35,9 +35,11 @@ extraction:
 results:
 	for s in dev test; do \
 	  $(PY) -m eval.predict --claims data/$${s}_claims.jsonl --out predictions/$${s}_nollm_predictions.csv --no-llm; \
-	  $(PY) -m eval.predict --claims data/$${s}_claims.jsonl --out predictions/$${s}_predictions.csv $(LLM_FLAG); \
+	  $(if $(NO_LLM),true,$(PY) -m eval.predict --claims data/$${s}_claims.jsonl --out predictions/$${s}_llm_predictions.csv); \
 	done
-	$(PY) -m eval.member2_results $(if $(NO_LLM),--no-llm-extraction,)
+	$(PY) -m eval.predict --claims tests/stress/stress_claims.jsonl --out predictions/stress_nollm_predictions.csv --no-llm
+	$(if $(NO_LLM),,$(PY) -m eval.predict --claims tests/stress/stress_claims.jsonl --out predictions/stress_llm_predictions.csv)
+	$(PY) -m eval.member2_results $(if $(NO_LLM),--no-llm,)
 
 test:
 	$(PY) -m pytest -q tests/test_policy.py tests/test_extraction.py tests/test_rag.py tests/test_eval.py tests/test_split_data.py

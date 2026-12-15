@@ -3,6 +3,19 @@ from collections import Counter
 
 DECISIONS = ["approve", "reject", "needs_more_info"]
 
+# What each kind of mistake costs in practice, keyed by (gold decision, predicted decision).
+# Ordered from most to least harmful; a right decision under the wrong rule is listed last.
+ERROR_TYPES = {
+    ("reject", "approve"): "false_approval",                # money paid that policy forbids
+    ("needs_more_info", "approve"): "false_approval",       # paid without the required document
+    ("approve", "reject"): "false_rejection",               # a valid claim refused
+    ("needs_more_info", "reject"): "premature_rejection",   # refused where the employee could fix it
+    ("approve", "needs_more_info"): "unnecessary_info_request",
+    ("reject", "needs_more_info"): "delayed_rejection",     # asks for more when it should refuse
+}
+ERROR_ORDER = ["false_approval", "false_rejection", "premature_rejection",
+               "unnecessary_info_request", "delayed_rejection", "wrong_rule", "missing_prediction"]
+
 
 def macro_f1(pairs):
     """pairs: list of (gold_decision, predicted_decision). Mean F1 over the 3 decisions."""
@@ -13,6 +26,25 @@ def macro_f1(pairs):
         fn = sum(1 for g, p in pairs if g == d and p != d)
         scores.append(0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn))
     return sum(scores) / len(scores)
+
+
+def error_type(g_dec, g_rule, p_dec, p_rule):
+    """Name of the mistake for one claim, or None if decision and rule are both right."""
+    if p_dec not in DECISIONS:
+        return "missing_prediction"
+    if g_dec != p_dec:
+        return ERROR_TYPES[(g_dec, p_dec)]
+    return "wrong_rule" if g_rule != p_rule else None
+
+
+def error_breakdown(rows):
+    """rows: (claim_id, gold_dec, gold_rule, pred_dec, pred_rule). Count and claim ids per error type."""
+    out = {t: [] for t in ERROR_ORDER}
+    for cid, g_dec, g_rule, p_dec, p_rule in rows:
+        kind = error_type(g_dec, g_rule, p_dec, p_rule)
+        if kind:
+            out[kind].append(cid)
+    return {t: {"count": len(ids), "claims": ids} for t, ids in out.items()}
 
 
 def evaluate(gold, pred):
@@ -43,6 +75,7 @@ def evaluate(gold, pred):
         "confusion": {g: dict(c) for g, c in confusion.items()},
         "per_rule": dict(sorted(per_rule.items(), key=lambda kv: int(kv[0][1:]))),
         "errors": [r for r in rows if r[1] != r[3] or r[2] != r[4]],
+        "error_breakdown": error_breakdown(rows),
         "unexpected_ids": sorted(set(pred) - set(gold)),
     }
 
@@ -58,6 +91,8 @@ def format_report(m, title="results"):
         lines.append(f"{g} | " + " | ".join(str(c.get(p, 0)) for p in DECISIONS + ["<missing>"]))
     lines += ["", "per-rule joint accuracy: " +
               ", ".join(f"{r} {c}/{t}" for r, (c, t) in m["per_rule"].items())]
+    lines += ["", "error breakdown: " + ", ".join(
+        f"{t} {v['count']}" for t, v in m["error_breakdown"].items() if v["count"] or t == "false_approval")]
     if m["errors"]:
         lines += ["", "errors (claim, gold, predicted):"]
         lines += [f"  {cid}: {gd}/{gr} -> {pd}/{pr}" for cid, gd, gr, pd, pr in m["errors"]]

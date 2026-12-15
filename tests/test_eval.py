@@ -19,7 +19,7 @@ from eval.member2_results import rank_metrics
 from eval.baselines import keyword_baseline, majority_baseline
 from eval.check_predictions import check
 from eval.data_io import load_claims, load_labels, sha256_file, write_predictions
-from eval.metrics import evaluate, macro_f1
+from eval.metrics import error_breakdown, error_type, evaluate, macro_f1
 
 FIX = ROOT / "tests" / "fixtures"
 CLAIMS, LABELS = FIX / "fixture_claims.jsonl", FIX / "fixture_labels.csv"
@@ -230,6 +230,31 @@ class RetrievalEvalTests(unittest.TestCase):
             results = retrieval_eval.main()
         self.assertEqual(set(results), {"keyword", "bm25"})
         self.assertTrue(all(0 <= v <= 1 for pair in results.values() for v in pair))
+
+
+class ErrorBreakdownTests(unittest.TestCase):
+    def test_each_wrong_decision_has_a_named_consequence(self):
+        self.assertEqual(error_type("reject", "R7", "approve", "R0"), "false_approval")
+        self.assertEqual(error_type("needs_more_info", "R1", "approve", "R0"), "false_approval")
+        self.assertEqual(error_type("approve", "R0", "reject", "R7"), "false_rejection")
+        self.assertEqual(error_type("needs_more_info", "R13", "reject", "R7"), "premature_rejection")
+        self.assertEqual(error_type("approve", "R0", "needs_more_info", "R14"), "unnecessary_info_request")
+        self.assertEqual(error_type("reject", "R8", "needs_more_info", "R1"), "delayed_rejection")
+        self.assertEqual(error_type("reject", "R8", "reject", "R7"), "wrong_rule")
+        self.assertEqual(error_type("reject", "R8", "<missing>", "<missing>"), "missing_prediction")
+        self.assertIsNone(error_type("approve", "R0", "approve", "R0"))
+
+    def test_breakdown_counts_and_lists_claims(self):
+        rows = [("a", "approve", "R0", "approve", "R0"), ("b", "reject", "R7", "approve", "R0"),
+                ("c", "approve", "R0", "needs_more_info", "R14"), ("d", "reject", "R7", "approve", "R0")]
+        b = error_breakdown(rows)
+        self.assertEqual(b["false_approval"], {"count": 2, "claims": ["b", "d"]})
+        self.assertEqual(b["unnecessary_info_request"]["count"], 1)
+        self.assertEqual(b["false_rejection"]["count"], 0)
+
+    def test_evaluate_reports_breakdown(self):
+        m = evaluate({"x": ("approve", "R0")}, {"x": ("reject", "R7", "")})
+        self.assertEqual(m["error_breakdown"]["false_rejection"]["claims"], ["x"])
 
 
 class ExtractionEvalTests(unittest.TestCase):

@@ -1,0 +1,81 @@
+claim_id,decision,rule_no,reason
+ST-001,approve,R0,Approved according to rule R0.
+ST-002,approve,R0,Approved according to rule R0.
+ST-003,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-004,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-005,approve,R3,"Approved in part as daily meals on 2026-05-11 total INR 800.01, capped at INR 800 under rule R3."
+ST-006,reject,R4,Rejected as per rule R4 because daytime non-airport cab rides are not reimbursable.
+ST-007,approve,R0,Approved according to rule R0.
+ST-008,approve,R0,Approved according to rule R0.
+ST-009,needs_more_info,R4,More information needed regarding rule R4 because your early-morning cab ride at 00:00 needs a business reason.
+ST-010,needs_more_info,R4,More information needed because your early-morning cab ride at 05:59 needs a business reason under rule R4.
+ST-011,reject,R4,Rejected because rule R4 states that daytime non-airport cab rides at 06:00 are not reimbursable.
+ST-012,approve,R0,Approved according to rule R0.
+ST-013,approve,R0,Approved according to rule R0.
+ST-014,approve,R0,Approved according to rule R0.
+ST-015,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+ST-016,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-017,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+ST-018,approve,R0,Approved according to rule R0.
+ST-019,approve,R0,Approved according to rule R0.
+ST-020,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+ST-021,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+ST-022,needs_more_info,R2,More information needed for ST-022-B1 because the GST number is missing under rule R2.
+ST-023,needs_more_info,R9,"More information needed because bill arithmetic mismatch on ST-023-B1 violates rule R9: item amounts plus GST do not equal the bill total, so a corrected copy is required."
+ST-024,reject,R7,"Rejected because the bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-025,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+ST-026,reject,R7,"Rejected because the bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-027,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+ST-028,approve,R0,Approved according to rule R0.
+ST-029,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+ST-030,approve,R11,"Approved in part as INR 100.00 was excluded for prohibited items under rule R11, leaving INR 500.00 payable."
+ST-031,approve,R11,"Approved in part because INR 100.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 300.00."
+ST-032,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+ST-033,reject,R7,"Rejected because the bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-034,needs_more_info,R1,"More information needed because under rule R1, your claim form is missing the following field: employee_id."
+ST-035,needs_more_info,R9,More information needed under R9 (Bill arithmetic): Bill arithmetic mismatch on ST-035-B1: item amounts plus GST do not equal the bill total. Policy: The item amounts plus GST must equal the bill total.
+ST-036,needs_more_info,R5,More information needed since your hotel tariff of INR 4500.00/night exceeds INR 4000 under rule R5 without a prior approval reference.
+ST-037,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-038,reject,R4,Rejected because rule R4 states that daytime non-airport cab rides are not reimbursable.
+ST-039,reject,R7,"Rejected because the bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-040,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required travel_end field is missing."
+ST-041,approve,R0,Approved according to rule R0.
+ST-042,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-043,approve,R0,Approved according to rule R0.
+ST-044,needs_more_info,R4,"More information needed because under rule R4, your early-morning cab ride at 02:30 needs a short business reason before it can be reimbursed."
+ST-045,approve,R0,Approved according to rule R0.
+ST-046,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+ST-047,approve,R0,Approved according to rule R0.
+ST-048,needs_more_info,R2,"More information needed because under rule R2 Bill details and GST, the bill ST-048-B1 is missing the gst_number."
+ST-049,needs_more_info,R2,More information needed because bill ST-049-B1 violates rule R2 as the gst_number is missing.
+ST-050,needs_more_info,R2,More information needed because under rule R2 the bill details are incomplete as the gst_number is missing for bill ST-050-B1.
+ST-051,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 10:00 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-052,approve,R0,Approved according to rule R0.
+ST-053,approve,R0,Approved according to rule R0.
+ST-054,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-055,approve,R0,Approved according to rule R0.
+ST-056,approve,R0,Approved according to rule R0.
+ST-057,approve,R11,"Approved in part because INR 100.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 300.00."
+ST-058,approve,R11,"Approved in part because INR 100.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 300.00."
+ST-059,needs_more_info,R1,"More information needed because under rule R1 Claim form complete, the required travel_end field is missing."
+ST-060,approve,R0,Approved according to rule R0.
+ST-061,approve,R0,Approved according to rule R0.
+ST-062,approve,R0,Approved according to rule R0.
+ST-063,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+ST-064,approve,R0,Approved according to rule R0.
+ST-065,approve,R0,Approved according to rule R0.
+ST-066,reject,R4,Rejected because rule R4 states that daytime non-airport cab rides are not reimbursable.
+ST-067,reject,R8,"Rejected under R8 (Duplicate bill): Duplicate bill DUP-67 from Office Supplies on 2026-05-11 for INR 650.00. Policy: A bill with the same vendor, bill number, date and amount as a bill already claimed is a duplicate and is not reimbursable."
+ST-068,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 150.00 for prohibited items; payable INR 300.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-069,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 450.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-070,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+ST-071,approve,R6,Approved in part as per rule R6 because the train class 2A for G2 is capped at INR 1500.00 of INR 2400.00.
+ST-072,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+ST-073,reject,R7,"Rejected because the bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-074,reject,R7,"Rejected because the bill date 2026-05-16 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+ST-075,approve,R3,"Approved in part as daily meals on 2026-05-11 total INR 800.01, capped at INR 800 under rule R3."
+ST-076,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+ST-077,approve,R0,Approved according to rule R0.
+ST-078,approve,R0,Approved according to rule R0.
+ST-079,approve,R0,Approved according to rule R0.
+ST-080,needs_more_info,R12,"More information needed under R12 (Single-bill limit by grade): Single bill INR 8500.00 exceeds G2 limit INR 8000 without manager approval. Policy: A single bill above the employee's grade limit needs manager approval: G1 INR 5000, G2 INR 8000, G3 INR 12000, G4 INR 20000."

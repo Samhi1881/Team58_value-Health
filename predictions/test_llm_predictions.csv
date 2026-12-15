@@ -1,0 +1,49 @@
+claim_id,decision,rule_no,reason
+TEST-00001,approve,R0,Approved according to rule R0.
+TEST-00002,approve,R0,Approved according to rule R0.
+TEST-00003,approve,R0,Approved according to rule R0.
+TEST-00004,needs_more_info,R1,More information needed under rule R1 because the trip purpose is missing from your claim form.
+TEST-00005,needs_more_info,R1,More information needed regarding rule R1 Claim form complete because the travel_start is missing from the submission.
+TEST-00006,needs_more_info,R1,"More information needed because under rule R1, your claim form is missing the following field: employee_id."
+TEST-00007,needs_more_info,R2,More information needed because bill TEST-00007-B01 violates rule R2 as the bill details are incomplete due to a missing vendor.
+TEST-00008,needs_more_info,R2,More information needed for bill TEST-00008-B01 because it is missing the amount as per rule R2.
+TEST-00009,needs_more_info,R2,More information needed regarding bill details incomplete: TEST-00009-B01 as per rule R2.
+TEST-00010,approve,R3,"Approved in part because daily meals on 2026-05-11 total INR 900.00, which exceeds the limit of INR 800 per employee per calendar day under rule R3."
+TEST-00011,approve,R3,"Approved in part because daily meals on 2026-05-11 total INR 900.00, which exceeds the limit of INR 800 per employee per calendar day under rule R3."
+TEST-00012,approve,R3,"Approved in part because daily meals on 2026-05-11 total INR 900.00, which exceeds the limit of INR 800 per employee per calendar day under rule R3."
+TEST-00013,reject,R4,Rejected because rule R4 states that daytime non-airport cab rides are not reimbursable.
+TEST-00014,reject,R4,Rejected because rule R4 states that daytime non-airport cab rides at 06:00 are not reimbursable.
+TEST-00015,reject,R4,Rejected as per rule R4 because daytime non-airport cab rides are not reimbursable.
+TEST-00016,needs_more_info,R5,More information needed since your hotel tariff of INR 4500.00/night exceeds INR 4000 under rule R5 without a prior approval reference.
+TEST-00017,needs_more_info,R5,More information needed because the hotel tariff INR 4600.00/night exceeds INR 4000 without prior approval reference under rule R5.
+TEST-00018,needs_more_info,R5,More information needed under R5 (Hotel approval): Hotel tariff INR 4100.00/night exceeds INR 4000 without prior approval reference. Policy: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+TEST-00019,approve,R6,Approved in part under R6 (Train class by grade): Train class 2A for G1 capped at INR 1500.00 of INR 3200.00. Policy: Train travel should be in a class allowed for the employee's grade: G1 SL or 3A; G2 also CC; G3 also 2A; G4 also EC or 1A.
+TEST-00020,approve,R6,Approved in part under R6 (Train class by grade): Train class 2A for G2 capped at INR 1500.00 of INR 3200.00. Policy: Train travel should be in a class allowed for the employee's grade: G1 SL or 3A; G2 also CC; G3 also 2A; G4 also EC or 1A.
+TEST-00021,approve,R6,Approved in part under R6 (Train class by grade): Train class 1A for G3 capped at INR 1500.00 of INR 5200.00. Policy: Train travel should be in a class allowed for the employee's grade: G1 SL or 3A; G2 also CC; G3 also 2A; G4 also EC or 1A.
+TEST-00022,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+TEST-00023,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-13 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+TEST-00024,reject,R7,"Rejected because the bill date 2026-05-08 falls outside travel dates 2026-05-10 to 2026-05-12, violating rule R7."
+TEST-00025,reject,R8,Rejected because duplicate bill DUP-32-TEST-00025 from Cedar Cafe on 2026-05-11 for INR 300.00 violates rule R8.
+TEST-00026,reject,R8,Rejected under rule R8 because duplicate bill DUP-33-TEST-00026 from Cedar Cafe on 2026-05-11 for INR 300.00 has already been claimed.
+TEST-00027,reject,R8,Rejected under rule R8 because bill DUP-34-TEST-00027 from Cedar Cafe dated 2026-05-11 for INR 300.00 is a duplicate of a previously claimed bill.
+TEST-00028,needs_more_info,R9,More information needed because rule R9 applies: the item amounts plus GST must equal the bill total on TEST-00028-B01.
+TEST-00029,needs_more_info,R9,More information needed because bill arithmetic mismatch on TEST-00029-B01 violates rule R9 Bill arithmetic: The item amounts plus GST must equal the bill total. A bill whose totals do not agree needs a corrected copy.
+TEST-00030,needs_more_info,R9,More information needed because bill arithmetic mismatch on TEST-00030-B01 violates rule R9 Bill arithmetic: The item amounts plus GST must equal the bill total.
+TEST-00031,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+TEST-00032,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+TEST-00033,reject,R10,Rejected under rule R10 because the claim was submitted 31 days after the travel end date.
+TEST-00034,approve,R11,"Approved in part because INR 150.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 400.00."
+TEST-00035,approve,R11,"Approved in part because INR 150.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 400.00."
+TEST-00036,approve,R11,"Approved in part because INR 150.00 was excluded for prohibited items under rule R11, leaving a payable amount of INR 400.00."
+TEST-00037,needs_more_info,R12,More information needed because the single bill of INR 5100.00 exceeds the G1 limit of INR 5000 without manager approval under rule R12.
+TEST-00038,needs_more_info,R12,More information needed because the single bill of INR 8100.00 exceeds the G2 limit of INR 8000 without manager approval under rule R12.
+TEST-00039,needs_more_info,R12,More information needed because the single bill of INR 12100.00 exceeds the G3 limit of INR 12000 without manager approval under rule R12.
+TEST-00040,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+TEST-00041,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+TEST-00042,needs_more_info,R13,More information needed because rule R13 requires a manager note explaining the business purpose for a weekend bill.
+TEST-00043,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+TEST-00044,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+TEST-00045,needs_more_info,R14,More information needed since your meal bill exceeds INR 400 and must be itemised according to rule R14.
+TEST-00046,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+TEST-00047,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.
+TEST-00048,needs_more_info,R15,More information needed regarding rule R15 since your hotel stay is more than 5 nights and requires prior approval.

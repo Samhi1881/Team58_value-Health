@@ -18,21 +18,24 @@ from app.policy.loader import load_policy
 from app.rag.reason import PARTIAL_PREFIX, PREFIX, template_reason
 from app.rag.retriever import BM25Retriever, KeywordRetriever, build_chunks
 from eval import extraction_eval, injection_eval
-from eval.data_io import load_labels, load_predictions
-from eval.metrics import evaluate
+from eval.baselines import keyword_baseline
+from eval.data_io import load_claims, load_labels, load_predictions, sha256_file
+from eval.metrics import ERROR_ORDER, evaluate
 from eval.retrieval_eval import QUERIES
 from eval.run_eval import guard_test_split
 
 OUT = Path("docs/results/member2")
 LABELS = {"dev": "data/dev_labels.csv", "test": "data/test_labels.csv"}
-PRED = {("dev", "llm"): "predictions/dev_predictions.csv",
-        ("test", "llm"): "predictions/test_predictions.csv",
+PRED = {("dev", "llm"): "predictions/dev_llm_predictions.csv",
+        ("test", "llm"): "predictions/test_llm_predictions.csv",
         ("dev", "rules"): "predictions/dev_nollm_predictions.csv",
         ("test", "rules"): "predictions/test_nollm_predictions.csv"}
 RULE_RE = re.compile(r"\bR\d+\b")
+STRESS = {"claims": "tests/stress/stress_claims.jsonl", "labels": "tests/stress/stress_labels.csv",
+          "rules": "predictions/stress_nollm_predictions.csv", "llm": "predictions/stress_llm_predictions.csv"}
 
 # Palette: reference categorical slots 1-2 (blue, orange) on a white slide surface.
-BLUE, ORANGE, INK, INK2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e5e5e5"
+BLUE, ORANGE, AQUA, INK, INK2, GRID = "#257de0", "#f47230", "#00b894", "#191919", "#666666", "#e5e5e5"
 
 
 # ---------------------------------------------------------------- metrics
@@ -82,7 +85,7 @@ def retrieval_metrics(labels):
 def citation_metrics(labels, policy):
     """Per split and mode: does the one-line reason cite the right rule, and who wrote it."""
     out = {}
-    for (split, mode), path in PRED.items():
+    for (split, mode), path in available_predictions().items():
         preds, tr, gold = load_predictions(path), trace(path), labels[split]
         rows = {"n": len(gold), "one_rule_cited": 0, "cites_labelled_rule": 0, "cites_predicted_rule": 0,
                 "prefix_matches_decision": 0, "llm_sentence_accepted": 0, "template": 0}
@@ -103,9 +106,40 @@ def citation_metrics(labels, policy):
     return out
 
 
+def available_predictions():
+    return {key: path for key, path in PRED.items() if Path(path).exists()}
+
+
+def stress_metrics():
+    """Decision error breakdown on the 80-claim stress set (labels written by hand, not by the engine).
+
+    Labels count as reviewed only if tests/stress/stress_labels.csv.sha256 exists and matches.
+    """
+    hash_path = Path(STRESS["labels"] + ".sha256")
+    actual = sha256_file(STRESS["labels"])
+    if hash_path.exists():
+        frozen = hash_path.read_text(encoding="utf-8").split()[0].lower() == actual
+        status = "reviewed, frozen" if frozen else "CHANGED after freezing"
+    else:
+        status = "draft, not yet reviewed"
+    gold = load_labels(STRESS["labels"])
+    claims = {c["claim_id"]: c for c in load_claims(STRESS["claims"]) if c.get("claim_id")}
+    systems = {"Keyword baseline": {cid: keyword_baseline(claims[cid])[:2] for cid in gold if cid in claims}}
+    if Path(STRESS["rules"]).exists():
+        systems["Engine, regex extraction"] = load_predictions(STRESS["rules"])
+    if Path(STRESS["llm"]).exists():
+        systems["Engine, regex + Gemini"] = load_predictions(STRESS["llm"])
+    out = {"labels_sha256": actual, "label_status": status, "systems": {}}
+    for name, pred in systems.items():
+        m = evaluate(gold, pred)
+        out["systems"][name] = {k: m[k] for k in ("n", "decision_accuracy", "rule_accuracy", "joint_accuracy",
+                                                  "macro_f1", "confusion", "error_breakdown", "errors")}
+    return out
+
+
 def decision_metrics(labels):
     out = {}
-    for (split, mode), path in PRED.items():
+    for (split, mode), path in available_predictions().items():
         m = evaluate(labels[split], load_predictions(path))
         out[f"{split}_{mode}"] = {k: m[k] for k in ("n", "decision_accuracy", "rule_accuracy",
                                                     "joint_accuracy", "macro_f1")}
@@ -219,8 +253,10 @@ def chart_retrieval(rt):
 
 
 def chart_citation(ct):
-    keys = ["dev_rules", "dev_llm", "test_rules", "test_llm"]
-    names = ["Dev, template reasons", "Dev, Gemini reasons", "Test, template reasons", "Test, Gemini reasons"]
+    all_names = {"dev_rules": "Dev, template reasons", "dev_llm": "Dev, Gemini reasons",
+                 "test_rules": "Test, template reasons", "test_llm": "Test, Gemini reasons"}
+    keys = [k for k in all_names if k in ct]
+    names = [all_names[k] for k in keys]
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), sharey=True)
     series = [("Cites exactly one rule", [ct[k]["one_rule_cited"] for k in keys], BLUE),
               ("Cites the labelled rule", [ct[k]["cites_labelled_rule"] for k in keys], ORANGE)]
@@ -266,20 +302,50 @@ def chart_llm(dm, ex, inj):
          f"Gemini model {ex.get('llm_model', 'n/a')}; median latency {lat.get('median', 0):.1f} s, "
          f"p90 {lat.get('p90', 0):.1f} s per uncached bill. Failures were HTTP 429 (rate limit); every "
          "failed call fell back to regex. Injected bills are never sent to the LLM. End-to-end decision accuracy "
-         f"is {dm['test_llm']['joint_accuracy']:.0%} with and without Gemini, by construction (see README).")
+         f"is {dm['test_rules']['joint_accuracy']:.0%} on the generated splits, by construction (see README).")
+
+
+ERROR_LABELS = {"false_approval": "False approval\n(paid against policy)",
+                "false_rejection": "False rejection\n(valid claim refused)",
+                "premature_rejection": "Premature rejection\n(should ask for info)",
+                "unnecessary_info_request": "Unnecessary info\nrequest",
+                "delayed_rejection": "Delayed rejection\n(asked instead of refusing)",
+                "wrong_rule": "Right decision,\nwrong rule"}
+
+
+def chart_errors(sm):
+    kinds = [k for k in ERROR_ORDER if k in ERROR_LABELS]
+    colors = [BLUE, ORANGE, AQUA]
+    series = [(f"{name} (joint acc. {m['joint_accuracy']:.0%})",
+               [m["error_breakdown"][k]["count"] for k in kinds], colors[i])
+              for i, (name, m) in enumerate(sm["systems"].items())]
+    n = next(iter(sm["systems"].values()))["n"]
+    top = max(max(v) for _, v, _ in series) or 1
+    fig, ax = plt.subplots(figsize=(11, 6))
+    hbars(ax, [ERROR_LABELS[k] for k in kinds], series,
+          f"Stress set, {n} claims (labels: {sm['label_status']})", xmax=top * 1.15, pct=False, fmt="{:d}")
+    ax.set_xlabel("claims", color=INK2, fontsize=9)
+    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(0, -0.1), ncol=3, labelcolor=INK)
+    fig.suptitle("Where decisions go wrong: errors by practical consequence", x=0.01, ha="left",
+                 fontsize=13, color=INK)
+    fig.tight_layout(rect=(0, 0.05, 1, 0.93))
+    save(fig, "5_decision_error_breakdown.png",
+         "Stress labels were written by hand from the policy (not generated by the engine). Rows ordered from most to "
+         "least harmful. Per-claim errors and root causes: README section 5 and metrics.json.")
 
 
 # ---------------------------------------------------------------- main
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--no-llm-extraction", action="store_true", help="score regex extraction only")
+    parser.add_argument("--no-llm", "--no-llm-extraction", dest="no_llm", action="store_true",
+                        help="score regex extraction only; no API calls")
     args = parser.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     policy = load_policy()
     test_hash = guard_test_split(LABELS["test"], LABELS["test"] + ".sha256", final=True)
     labels = {s: load_labels(p) for s, p in LABELS.items()}
 
-    ex = extraction_eval.run(use_llm=not args.no_llm_extraction)
+    ex = extraction_eval.run(use_llm=not args.no_llm)
     runs_path = OUT / "llm_extraction_runs.jsonl"
     if ex.get("llm"):
         calls = ex["llm_calls"]
@@ -304,16 +370,18 @@ def main(argv=None):
     rt = retrieval_metrics(labels)
     ct = citation_metrics(labels, policy)
     dm = decision_metrics(labels)
+    sm = stress_metrics()
 
     metrics = {"test_labels_sha256": test_hash, "extraction": {k: v for k, v in ex.items() if k != "llm_call_log"},
-               "retrieval": rt, "citation": ct, "decisions": dm, "injection": inj}
+               "retrieval": rt, "citation": ct, "decisions": dm, "injection": inj, "stress": sm}
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2, default=list), encoding="utf-8")
     load_matplotlib()
     chart_extraction(ex)
     chart_retrieval(rt)
     chart_citation(ct)
     chart_llm(dm, ex, inj)
-    print(f"wrote {OUT}/metrics.json and 4 PNG charts")
+    chart_errors(sm)
+    print(f"wrote {OUT}/metrics.json and 5 PNG charts")
     return metrics
 
 

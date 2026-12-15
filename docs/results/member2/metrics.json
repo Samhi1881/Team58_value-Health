@@ -376,5 +376,572 @@
     ],
     "false_alarms": [],
     "n": 24
+  },
+  "stress": {
+    "labels_sha256": "373d0e9f186f2b4191f272cd493f9ab5bc6cec5b082f571d06d32cd6a038f003",
+    "label_status": "draft, not yet reviewed",
+    "systems": {
+      "Keyword baseline": {
+        "n": 80,
+        "decision_accuracy": 0.5125,
+        "rule_accuracy": 0.475,
+        "joint_accuracy": 0.475,
+        "macro_f1": 0.30717797443461164,
+        "confusion": {
+          "approve": {
+            "approve": 37
+          },
+          "reject": {
+            "approve": 17
+          },
+          "needs_more_info": {
+            "approve": 22,
+            "needs_more_info": 4
+          }
+        },
+        "error_breakdown": {
+          "false_approval": {
+            "count": 39,
+            "claims": [
+              "ST-003",
+              "ST-006",
+              "ST-009",
+              "ST-010",
+              "ST-011",
+              "ST-015",
+              "ST-016",
+              "ST-020",
+              "ST-022",
+              "ST-023",
+              "ST-024",
+              "ST-025",
+              "ST-026",
+              "ST-027",
+              "ST-029",
+              "ST-032",
+              "ST-033",
+              "ST-035",
+              "ST-036",
+              "ST-037",
+              "ST-038",
+              "ST-039",
+              "ST-042",
+              "ST-044",
+              "ST-046",
+              "ST-048",
+              "ST-049",
+              "ST-050",
+              "ST-051",
+              "ST-054",
+              "ST-063",
+              "ST-066",
+              "ST-067",
+              "ST-070",
+              "ST-072",
+              "ST-073",
+              "ST-074",
+              "ST-076",
+              "ST-080"
+            ]
+          },
+          "false_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "premature_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "unnecessary_info_request": {
+            "count": 0,
+            "claims": []
+          },
+          "delayed_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "wrong_rule": {
+            "count": 3,
+            "claims": [
+              "ST-005",
+              "ST-071",
+              "ST-075"
+            ]
+          },
+          "missing_prediction": {
+            "count": 0,
+            "claims": []
+          }
+        },
+        "errors": [
+          [
+            "ST-003",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-005",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-006",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-009",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-010",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-011",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-015",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-016",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-020",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-022",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-023",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-024",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-025",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-026",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-027",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-029",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-032",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-033",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-035",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-036",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-037",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-038",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-039",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-042",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-044",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-046",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-048",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-049",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-050",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-051",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-054",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-063",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-066",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-067",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-070",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-071",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-072",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-073",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-074",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-075",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-076",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "ST-080",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ]
+        ]
+      },
+      "Engine, regex extraction": {
+        "n": 80,
+        "decision_accuracy": 0.9375,
+        "rule_accuracy": 0.9375,
+        "joint_accuracy": 0.9375,
+        "macro_f1": 0.9411255411255411,
+        "confusion": {
+          "approve": {
+            "approve": 33,
+            "needs_more_info": 4
+          },
+          "reject": {
+            "reject": 17
+          },
+          "needs_more_info": {
+            "needs_more_info": 25,
+            "reject": 1
+          }
+        },
+        "error_breakdown": {
+          "false_approval": {
+            "count": 0,
+            "claims": []
+          },
+          "false_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "premature_rejection": {
+            "count": 1,
+            "claims": [
+              "ST-074"
+            ]
+          },
+          "unnecessary_info_request": {
+            "count": 4,
+            "claims": [
+              "ST-004",
+              "ST-005",
+              "ST-017",
+              "ST-075"
+            ]
+          },
+          "delayed_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "wrong_rule": {
+            "count": 0,
+            "claims": []
+          },
+          "missing_prediction": {
+            "count": 0,
+            "claims": []
+          }
+        },
+        "errors": [
+          [
+            "ST-004",
+            "approve",
+            "R0",
+            "needs_more_info",
+            "R14"
+          ],
+          [
+            "ST-005",
+            "approve",
+            "R3",
+            "needs_more_info",
+            "R14"
+          ],
+          [
+            "ST-017",
+            "approve",
+            "R0",
+            "needs_more_info",
+            "R13"
+          ],
+          [
+            "ST-074",
+            "needs_more_info",
+            "R13",
+            "reject",
+            "R7"
+          ],
+          [
+            "ST-075",
+            "approve",
+            "R3",
+            "needs_more_info",
+            "R14"
+          ]
+        ]
+      },
+      "Engine, regex + Gemini": {
+        "n": 80,
+        "decision_accuracy": 0.9625,
+        "rule_accuracy": 0.9625,
+        "joint_accuracy": 0.9625,
+        "macro_f1": 0.9623490066886293,
+        "confusion": {
+          "approve": {
+            "approve": 35,
+            "needs_more_info": 2
+          },
+          "reject": {
+            "reject": 17
+          },
+          "needs_more_info": {
+            "needs_more_info": 25,
+            "reject": 1
+          }
+        },
+        "error_breakdown": {
+          "false_approval": {
+            "count": 0,
+            "claims": []
+          },
+          "false_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "premature_rejection": {
+            "count": 1,
+            "claims": [
+              "ST-074"
+            ]
+          },
+          "unnecessary_info_request": {
+            "count": 2,
+            "claims": [
+              "ST-004",
+              "ST-017"
+            ]
+          },
+          "delayed_rejection": {
+            "count": 0,
+            "claims": []
+          },
+          "wrong_rule": {
+            "count": 0,
+            "claims": []
+          },
+          "missing_prediction": {
+            "count": 0,
+            "claims": []
+          }
+        },
+        "errors": [
+          [
+            "ST-004",
+            "approve",
+            "R0",
+            "needs_more_info",
+            "R14"
+          ],
+          [
+            "ST-017",
+            "approve",
+            "R0",
+            "needs_more_info",
+            "R13"
+          ],
+          [
+            "ST-074",
+            "needs_more_info",
+            "R13",
+            "reject",
+            "R7"
+          ]
+        ]
+      }
+    }
   }
 }
