@@ -95,3 +95,21 @@ For reproducible setup and test commands, see [runbook.md](runbook.md). Detailed
 ## Limitations and next work
 
 The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The kickoff data-layer change is implemented as the generated `bills.manager_note` projection; its correctness is covered by the database integration test.
+
+
+### Claims by employee and travel date
+
+The query on the 100-row `claims` table filters by `employee_id` and
+`travel_start`, orders by `travel_start DESC`, and limits the result to 20.
+The table has `idx_claims_employee_dates` on
+`(employee_id, travel_start, travel_end)`.
+
+| Run | Planner access path | Rows returned | Rows removed by filter | Execution time |
+|---|---|---:|---:|---:|
+| Before `ANALYZE claims` | Seq Scan + Sort | 8 | 92 | 3.824 ms |
+| After `ANALYZE claims` | Seq Scan + Sort | 8 | 92 | 0.305 ms |
+
+The planner chose a sequential scan both times because the table is small;
+these plans do not demonstrate use of the claims index. The timing difference
+is a single-run observation and should not be attributed to the index or
+statistics refresh.
