@@ -1,4 +1,4 @@
-# Member 2 results: extraction, RAG, citations and LLM
+# Member 2 — Adithya Rajesh: extraction, RAG, citations and LLM
 
 All numbers come from real runs on 2026-12-15 and are stored in [`metrics.json`](metrics.json).
 Regenerate everything with `make results` (or `make results NO_LLM=1` without the API).
