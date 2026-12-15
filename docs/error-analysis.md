@@ -25,6 +25,10 @@ Prediction file: eval/stress_predictions_v4.csv. Machine-readable metrics: eval/
 
 These are not automatically software defects. The policy owner/team should review the source text, expected rule, and precedence. Do not change labels or code merely to improve the metric.
 
+## Human review follow-up
+
+A blind review pack for the five mismatches is available at [tests/stress/review_pack_v4](../tests/stress/review_pack_v4/README.md), with a blank [review template](../tests/stress/review_pack_v4/review_template.csv). Reviewers must record independent decisions before consulting the draft labels or engine predictions. Until completed and adjudicated, the V4 labels remain draft expectations and the five mismatches remain unresolved.
+
 ## Interpretation limits
 - Labels are draft policy-derived expectations, not blind or independently reviewed gold labels.
 - Cases are synthetic and deliberately cover known rules and edge cases.
