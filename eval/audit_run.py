@@ -23,6 +23,12 @@ VALID_RULES = {f"R{i}" for i in range(16)}
 
 def audit(claims_path, pred_path, trace_file=None):
     problems, warnings = [], []
+    from app.policy.loader import load_policy
+    policy = load_policy()
+    allowed_by_rule = {
+        rule.id: {rule.decision} | ({rule.alt_decision} if rule.alt_decision else set())
+        for rule in policy.rules
+    }
     claim_rows = load_claims(claims_path)
     claim_ids = [c.get("claim_id") for c in claim_rows if c.get("claim_id")]
     if any(not c.get("claim_id") for c in claim_rows):
@@ -47,6 +53,8 @@ def audit(claims_path, pred_path, trace_file=None):
                 problems.append(f"prediction line {line}: invalid decision {decision!r}")
             if rule_no not in VALID_RULES:
                 problems.append(f"prediction line {line}: invalid rule_no {rule_no!r}")
+            elif decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
+                problems.append(f"prediction line {line}: decision {decision!r} is not allowed for {rule_no}")
             predictions[cid] = (decision, rule_no, reason)
 
     expected = set(claim_ids)
@@ -97,6 +105,8 @@ def audit(claims_path, pred_path, trace_file=None):
             problems.append(f"{cid}: invalid trace decision {decision!r}")
         if rule_no not in VALID_RULES:
             problems.append(f"{cid}: invalid trace rule_no {rule_no!r}")
+        elif decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
+            problems.append(f"{cid}: trace decision {decision!r} is not allowed for {rule_no}")
         confidence = entry.get("confidence")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
             problems.append(f"{cid}: confidence must be a finite number between 0 and 1")
