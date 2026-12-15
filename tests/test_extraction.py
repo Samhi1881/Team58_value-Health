@@ -93,6 +93,7 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(bill("Lakeview Hotel\nDate: 2026-05-11\nRoom charge Rs 3500.00\nNights: 6").nights, 6)
         self.assertEqual(bill("Lakeview Hotel\nDate: 2026-05-11\nRoom charge Rs 3500.00\n6 nights").nights, 6)
         self.assertEqual(bill("Lakeview Hotel\nDate: 2026-05-11\nRoom charge Rs 3500.00\nNights: 2").nights, 2)
+        self.assertEqual(bill("Cedar Stay\\nDate: 2026-03-11\\nRoom tariff 6 nights Rs 6000.00").nights, 6)
 
     def test_rupee_symbol_and_inr(self):
         self.assertEqual(bill("Olive Kitchen\nDate: 11/03/2026\nTotal: ₹1,20,000.50").amount, 120000.50)
