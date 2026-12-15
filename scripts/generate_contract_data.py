@@ -18,6 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_CLAIMS = ROOT / "tests" / "fixtures" / "fixture_claims.jsonl"
 OUT = ROOT / "data"
+# Running a script by path puts scripts/ on sys.path; add the repository root
+# so imports such as `from app.engine import decide` work in PowerShell.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 ACTIVE_RULES = {f"R{i}" for i in range(13)}
 LABEL_FIELDS = ["claim_id", "decision", "rule_no"]
 REPEATS = 3
