@@ -47,6 +47,10 @@ def audit(claims_path, pred_path, trace_file=None):
                 problems.append(f"prediction line {line}: expected 4 columns, got {len(row)}")
                 continue
             cid, decision, rule_no, reason = row
+            if not cid.strip():
+                problems.append(f"prediction line {line}: claim_id is empty")
+            if not reason.strip():
+                problems.append(f"prediction line {line}: reason is empty")
             if cid in predictions:
                 problems.append(f"duplicate prediction for {cid}")
             if not isinstance(decision, str) or decision not in VALID_DECISIONS:
