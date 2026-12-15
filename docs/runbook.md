@@ -1,6 +1,6 @@
 # Local development runbook — Member 1 (Gorantla Samhitha)
 
-This runbook starts PostgreSQL, applies schema/migrations/indexes, generates the fictional dataset, creates the employee-grouped split, loads the database, and runs the test suite on Windows PowerShell.
+This runbook starts PostgreSQL, applies schema/migrations/indexes, generates the fictional dataset, creates the employee-grouped split, loads the database, and explains how to run the test suite on Windows PowerShell.
 
 ## One-command database setup
 
