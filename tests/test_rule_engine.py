@@ -212,10 +212,10 @@ class RuleEngineTests(unittest.TestCase):
             "bills": [{
                 "bill_id": "CAB-REASON-B1",
                 "text": (
-                    "City Cabs\\nReceipt No: CAB-TEST-01\\nDate: 2026-05-11\\n"
-                    "Pickup time: 02:30 AM\\n"
-                    "Business reason: Emergency client production deployment\\n"
-                    "Ride fare Rs 650.00\\nTotal Amount Rs 650.00"
+                    "City Cabs\nReceipt No: CAB-TEST-01\nDate: 2026-05-11\n"
+                    "Pickup time: 02:30 AM\n"
+                    "Business reason: Emergency client production deployment\n"
+                    "Ride fare Rs 650.00\nTotal Amount Rs 650.00"
                 ),
             }],
         }
