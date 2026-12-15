@@ -83,7 +83,8 @@ def make_claim(source: dict, split: str, sequence: int, variant: str) -> dict:
     form = claim.setdefault("form", {})
     # One employee per generated claim: grade is therefore stable, and the
     # employee-grouped split cannot leak identities between dev and test.
-    form["employee_id"] = f"{split.upper()}EMP{sequence:05d}"
+    if form.get("employee_id") is not None:
+        form["employee_id"] = f"{split.upper()}EMP{sequence:05d}"
     for bill_no, bill in enumerate(claim.get("bills") or [], 1):
         bill["bill_id"] = f"{claim_id}-B{bill_no:02d}"
         # Keep repeated copies inside a claim identical, but avoid accidental
