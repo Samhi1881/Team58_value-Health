@@ -182,7 +182,7 @@ def main() -> int:
     active = {rule.id for rule in policy.active_rules()}
     if active != ACTIVE_RULES:
         print(
-            f"Expected active rules R0-R12, found {sorted(active)}. "
+            f"Expected active rules R0-R15, found {sorted(active)}. "
             "Review the generator before using this policy version.",
             file=sys.stderr,
         )
