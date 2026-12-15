@@ -541,6 +541,24 @@ class RuleEngineTests(unittest.TestCase):
         self.assertEqual(result.primary_rule_no, "R11")
         self.assertIn("amount could not be isolated", result.detail)
 
+
+    def test_r11_derives_prohibited_amount_when_extractor_returns_zero(self):
+        claim = make_claim(bills=(make_bill(
+            amount=Decimal("500.00"),
+            has_prohibited_item=True,
+            prohibited_amount=Decimal("0.00"),
+            itemised=True,
+            raw_bill={"line_items": [
+                {"description": "Dinner", "amount": "400.00"},
+                {"description": "Beer", "amount": "100.00"},
+            ]},
+        ),))
+        result = evaluate_claim(claim)
+        self.assertEqual(result.decision, "approve")
+        self.assertTrue(result.partial_approval)
+        self.assertEqual(result.primary_rule_no, "R11")
+        self.assertEqual(result.findings[[f.rule_no for f in result.findings].index("R11")].evidence["partial_excluded"][0]["prohibited_amount"], "100.00")
+
     def test_r12_grade_bill_limit_manager_approval(self):
         over_g1 = make_claim(
             grade="G1",
