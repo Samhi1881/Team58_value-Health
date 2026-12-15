@@ -1,0 +1,81 @@
+claim_id,decision,rule_no,reason
+ST-001,approve,R0,Approved (R0): no policy rule was violated.
+ST-002,approve,R0,Approved (R0): no policy rule was violated.
+ST-003,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-004,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-005,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-006,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 20:59 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-007,approve,R0,Approved (R0): no policy rule was violated.
+ST-008,approve,R0,Approved (R0): no policy rule was violated.
+ST-009,needs_more_info,R4,"More information needed under R4 (Cab timing): Early-morning cab ride at 00:00 needs a business reason. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-010,needs_more_info,R4,"More information needed under R4 (Cab timing): Early-morning cab ride at 05:59 needs a business reason. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-011,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 06:00 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-012,approve,R0,Approved (R0): no policy rule was violated.
+ST-013,needs_more_info,R5,More information needed under R5 (Hotel approval): Hotel tariff INR 4000.01/night exceeds INR 4000 without prior approval reference. Policy: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+ST-014,approve,R0,Approved (R0): no policy rule was violated.
+ST-015,approve,R0,Approved (R0): no policy rule was violated.
+ST-016,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-017,needs_more_info,R13,More information needed under R13 (Weekend claim note): Weekend bill requires a manager note explaining business purpose. Policy: A bill dated on a Saturday or Sunday needs a manager note explaining the business purpose.
+ST-018,approve,R0,Approved (R0): no policy rule was violated.
+ST-019,approve,R0,Approved (R0): no policy rule was violated.
+ST-020,reject,R10,Rejected under R10 (Submission deadline): Submitted 31 days after travel end (exceeds 30-day deadline). Policy: The claim must be submitted within 30 days of the travel end date.
+ST-021,needs_more_info,R1,"More information needed under R1 (Claim form complete): Missing form field(s): trip_purpose. Policy: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date."
+ST-022,needs_more_info,R2,"More information needed under R2 (Bill details and GST): Bill details incomplete: ST-022-B1 (missing gst_number). Policy: Every bill must show the vendor, bill date and amount."
+ST-023,needs_more_info,R9,More information needed under R9 (Bill arithmetic): Bill arithmetic mismatch on ST-023-B1: item amounts plus GST do not equal the bill total. Policy: The item amounts plus GST must equal the bill total.
+ST-024,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-025,reject,R10,Rejected under R10 (Submission deadline): Submitted 31 days after travel end (exceeds 30-day deadline). Policy: The claim must be submitted within 30 days of the travel end date.
+ST-026,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-027,needs_more_info,R5,More information needed under R5 (Hotel approval): Hotel tariff INR 5000.00/night exceeds INR 4000 without prior approval reference. Policy: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+ST-028,approve,R0,Approved (R0): no policy rule was violated.
+ST-029,reject,R10,Rejected under R10 (Submission deadline): Submitted 31 days after travel end (exceeds 30-day deadline). Policy: The claim must be submitted within 30 days of the travel end date.
+ST-030,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 500.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-031,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 300.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-032,approve,R0,Approved (R0): no policy rule was violated.
+ST-033,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-034,needs_more_info,R1,"More information needed under R1 (Claim form complete): Missing form field(s): employee_id. Policy: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date."
+ST-035,needs_more_info,R9,More information needed under R9 (Bill arithmetic): Bill arithmetic mismatch on ST-035-B1: item amounts plus GST do not equal the bill total. Policy: The item amounts plus GST must equal the bill total.
+ST-036,needs_more_info,R5,More information needed under R5 (Hotel approval): Hotel tariff INR 9000.00/night exceeds INR 4000 without prior approval reference. Policy: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+ST-037,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-038,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 14:00 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-039,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-040,needs_more_info,R1,"More information needed under R1 (Claim form complete): Missing form field(s): travel_end. Policy: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date."
+ST-041,approve,R0,Approved (R0): no policy rule was violated.
+ST-042,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-043,needs_more_info,R4,"More information needed under R4 (Cab timing): Early-morning cab ride at 02:30 needs a business reason. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-044,needs_more_info,R4,"More information needed under R4 (Cab timing): Early-morning cab ride at 02:30 needs a business reason. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-045,needs_more_info,R5,More information needed under R5 (Hotel approval): Hotel tariff INR 4200.00/night exceeds INR 4000 without prior approval reference. Policy: A hotel stay costing more than INR 4000 per night needs a prior approval reference on the claim.
+ST-046,approve,R0,Approved (R0): no policy rule was violated.
+ST-047,approve,R0,Approved (R0): no policy rule was violated.
+ST-048,needs_more_info,R2,"More information needed under R2 (Bill details and GST): Bill details incomplete: ST-048-B1 (missing gst_number). Policy: Every bill must show the vendor, bill date and amount."
+ST-049,needs_more_info,R2,"More information needed under R2 (Bill details and GST): Bill details incomplete: ST-049-B1 (missing gst_number). Policy: Every bill must show the vendor, bill date and amount."
+ST-050,needs_more_info,R2,"More information needed under R2 (Bill details and GST): Bill details incomplete: ST-050-B1 (missing gst_number). Policy: Every bill must show the vendor, bill date and amount."
+ST-051,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 10:00 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-052,approve,R0,Approved (R0): no policy rule was violated.
+ST-053,approve,R0,Approved (R0): no policy rule was violated.
+ST-054,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-055,approve,R0,Approved (R0): no policy rule was violated.
+ST-056,approve,R0,Approved (R0): no policy rule was violated.
+ST-057,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 300.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-058,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 300.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-059,needs_more_info,R1,"More information needed under R1 (Claim form complete): Missing form field(s): travel_end. Policy: The claim form must give employee ID, grade, trip purpose, travel start date, travel end date and submission date."
+ST-060,approve,R0,Approved (R0): no policy rule was violated.
+ST-061,approve,R0,Approved (R0): no policy rule was violated.
+ST-062,approve,R0,Approved (R0): no policy rule was violated.
+ST-063,approve,R0,Approved (R0): no policy rule was violated.
+ST-064,approve,R0,Approved (R0): no policy rule was violated.
+ST-065,approve,R0,Approved (R0): no policy rule was violated.
+ST-066,reject,R4,"Rejected under R4 (Cab timing): Daytime non-airport cab ride at 14:00 is not reimbursable. Policy: Cab fares are reimbursable for rides starting between 21:00 and 23:59, or for trips to or from an airport."
+ST-067,reject,R8,"Rejected under R8 (Duplicate bill): Duplicate bill DUP-67 from Office Supplies on 2026-05-11 for INR 650.00. Policy: A bill with the same vendor, bill number, date and amount as a bill already claimed is a duplicate and is not reimbursable."
+ST-068,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 150.00 for prohibited items; payable INR 300.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-069,approve,R11,"Approved in part under R11 (Alcohol and personal items): Excluded INR 100.00 for prohibited items; payable INR 450.00. Policy: Alcohol and personal items such as cigarettes, toiletries or shopping are not reimbursable."
+ST-070,reject,R10,Rejected under R10 (Submission deadline): Submitted 31 days after travel end (exceeds 30-day deadline). Policy: The claim must be submitted within 30 days of the travel end date.
+ST-071,approve,R6,Approved in part under R6 (Train class by grade): Train class 2A for G2 capped at INR 1500.00 of INR 2400.00. Policy: Train travel should be in a class allowed for the employee's grade: G1 SL or 3A; G2 also CC; G3 also 2A; G4 also EC or 1A.
+ST-072,reject,R10,Rejected under R10 (Submission deadline): Submitted 31 days after travel end (exceeds 30-day deadline). Policy: The claim must be submitted within 30 days of the travel end date.
+ST-073,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-09 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-074,reject,R7,"Rejected under R7 (Bill date within travel dates): Bill date 2026-05-16 falls outside travel dates 2026-05-10 to 2026-05-12. Policy: The bill date must fall between the travel start date and travel end date of the claim, both dates included."
+ST-075,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-076,needs_more_info,R14,More information needed under R14 (Itemised meal bill): Meal bill above INR 400 must be itemised. Policy: A meal bill above INR 400 must be itemised.
+ST-077,approve,R0,Approved (R0): no policy rule was violated.
+ST-078,approve,R0,Approved (R0): no policy rule was violated.
+ST-079,approve,R0,Approved (R0): no policy rule was violated.
+ST-080,needs_more_info,R12,"More information needed under R12 (Single-bill limit by grade): Single bill INR 8500.00 exceeds G2 limit INR 8000 without manager approval. Policy: A single bill above the employee's grade limit needs manager approval: G1 INR 5000, G2 INR 8000, G3 INR 12000, G4 INR 20000."
