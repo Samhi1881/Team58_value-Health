@@ -72,3 +72,10 @@ listed in [known-limitations.md](known-limitations.md).
 
 SHA-256 of `data/test_labels.csv`: `8243a934be79470b76f48e72224de1edffc966c3f9805db87dbc0e20c5e150e6`
 (matches `data/test_labels.csv.sha256`; checked by `eval/member2_results.py` before reading the labels).
+
+
+## Additional Member 1 / team stress evaluation (2026-12-15)
+
+A separate V4 synthetic stress suite contains 80 designed cases (ST-001–ST-080). With regex extraction and the rule engine, the run produced 93.75% decision accuracy (75/80) and macro-F1 0.9411. Five cases remain mismatched: ST-004, ST-005, ST-017, ST-074 and ST-075. These cases require policy/label review; they are not automatically implementation bugs.
+
+This stress result is separate from the contract-compatible dev/test split above. Its labels are draft policy-derived expectations, not blind or independently reviewed gold labels. It must not be described as official test-set accuracy or as evidence of real-world generalization. Details: [error analysis](error-analysis.md); metrics: [../eval/stress_evaluation_v4.json](../eval/stress_evaluation_v4.json).
