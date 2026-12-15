@@ -168,9 +168,15 @@ def main() -> int:
     for split in ("dev", "test"):
         claims = build_claims(fixtures, split)
         ids = [claim["claim_id"] for claim in claims]
-        employees = [(claim.get("form") or {}).get("employee_id") for claim in claims]
+        employees = [
+            (claim.get("form") or {}).get("employee_id")
+            for claim in claims
+            if (claim.get("form") or {}).get("employee_id")
+        ]
         if len(ids) != len(set(ids)):
             raise RuntimeError(f"{split}: duplicate claim IDs")
+        # Missing employee IDs are intentional R1 test cases; ignore nulls
+        # when checking uniqueness of IDs that are actually present.
         if len(employees) != len(set(employees)):
             raise RuntimeError(f"{split}: duplicate employee IDs")
         counts = write_split(split, claims)
