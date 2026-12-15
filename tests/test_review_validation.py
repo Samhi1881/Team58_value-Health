@@ -48,6 +48,16 @@ class ReviewValidationTests(unittest.TestCase):
         problems, _ = validate_review(self.a)
         self.assertTrue(any("invalid decision" in p for p in problems))
 
+    def test_timestamp_without_timezone_fails(self):
+        rows = list(csv.DictReader(self.a.open(encoding="utf-8")))
+        rows[0]["reviewed_at"] = "2026-12-15T10:00:00"
+        with self.a.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=EXPECTED_HEADER)
+            writer.writeheader()
+            writer.writerows(rows)
+        problems, _ = validate_review(self.a)
+        self.assertTrue(any("reviewed_at must be ISO-8601" in p for p in problems))
+
     def test_two_distinct_reviewers_compare(self):
         problems, disagreements = compare_reviews(self.a, self.b)
         self.assertEqual(problems, [])
