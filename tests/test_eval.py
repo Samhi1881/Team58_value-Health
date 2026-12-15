@@ -190,7 +190,7 @@ class ConfidenceTests(unittest.TestCase):
 
     def test_missing_bill_number_lowers_confidence(self):
         meal = load_claims(CLAIMS)[0]["bills"][0]["text"]
-        without_number = meal.replace("Bill No: BM-1042\\n", "")
+        without_number = meal.replace("Bill No: BM-1042\n", "")
         score, why = bill_confidence(extract_regex(without_number))
         self.assertEqual(score, 0.8)
         self.assertIn("missing bill_number (duplicate matching may be incomplete)", why)
