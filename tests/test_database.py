@@ -73,6 +73,28 @@ class DatabaseTests(unittest.TestCase):
         ).fetchone()[0]
         self.assertGreater(count, 0, "Expected synthetic data to contain meal-cap cases.")
 
+    def test_manager_note_generated_column_tracks_raw_bill(self):
+        row = self.conn.execute(
+            "SELECT bill_id, raw_bill FROM bills LIMIT 1"
+        ).fetchone()
+        self.assertIsNotNone(row, "Load generated bills before running tests.")
+
+        note = "Weekend client deployment support"
+        with self.conn.transaction():
+            self.conn.execute(
+                """
+                UPDATE bills
+                SET raw_bill = COALESCE(raw_bill, '{}'::jsonb) || %s
+                WHERE bill_id = %s
+                """,
+                (Jsonb({"manager_note": note}), row["bill_id"]),
+            )
+            generated = self.conn.execute(
+                "SELECT manager_note FROM bills WHERE bill_id = %s",
+                (row["bill_id"],),
+            ).fetchone()
+            self.assertEqual(generated["manager_note"], note)
+
     def test_non_positive_history_amount_is_rejected(self):
         with self.assertRaises(CheckViolation):
             with self.conn.transaction():
