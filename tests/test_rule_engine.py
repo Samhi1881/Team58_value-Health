@@ -534,6 +534,13 @@ class RuleEngineTests(unittest.TestCase):
         )
         self.assertEqual(evaluate_claim(safe_drinks).primary_rule_no, "R0")
 
+    def test_r11_prohibited_item_with_unknown_amount_requires_more_info(self):
+        claim = make_claim(bills=(make_bill(amount=Decimal("500.00"), has_prohibited_item=True, prohibited_amount=Decimal("0.00"), itemised=True),))
+        result = evaluate_claim(claim)
+        self.assertEqual(result.decision, "needs_more_info")
+        self.assertEqual(result.primary_rule_no, "R11")
+        self.assertIn("amount could not be isolated", result.detail)
+
     def test_r12_grade_bill_limit_manager_approval(self):
         over_g1 = make_claim(
             grade="G1",
