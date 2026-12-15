@@ -10,7 +10,7 @@ The checker needs relational integrity between employees, claims, bills and deci
 |---|---|---|
 | `employees` | Fictional employee identifier and grade | Primary key; grade CHECK |
 | `claims` | Employee trip and submission details | Employee foreign key; grade and travel-date CHECK constraints |
-| `bills` | Extracted bill fields and raw bill payload | Claim foreign key; positive amount and category CHECK constraints; JSONB payload |
+| `bills` | Extracted bill fields and raw bill payload | Claim foreign key; positive amount and category CHECK constraints; JSONB payload; generated `manager_note` column |
 | `policy_rules` | Stable policy rule identifiers | Primary key referenced by decisions |
 | `decisions` | Decision, rule number and reason | Claim and policy-rule foreign keys; allowed-decision CHECK |
 | `audit_log` | Decision activity and structured details | Claim foreign key; JSONB details |
@@ -27,6 +27,21 @@ The checker needs relational integrity between employees, claims, bills and deci
 - `idx_bills_meal_employee_date` is a partial index for meal bills, supporting meal-related queries.
 - `idx_history_employee_date` supports employee history lookups ordered by bill date.
 - `idx_history_duplicate_lookup` supports duplicate lookup against historical records.
+- `bills.manager_note` is a stored generated column derived from `raw_bill->>'manager_note'`. JSONB remains the source of truth, while SQL can query the normalized note without application-side JSON parsing.
+
+## Kickoff data-layer change: manager note
+
+Migration: `sql/migrations/001_add_bill_manager_note.sql`. It adds a stored generated `bills.manager_note` column derived from the existing JSONB payload. Existing rows are backfilled by PostgreSQL; no bill payload rewrite or API contract change is required. Fresh databases get the same column from `sql/schema.sql`.
+
+The field supports the weekend-note policy check (R13) and a direct SQL query:
+
+```sql
+SELECT bill_id, claim_id, bill_date, manager_note
+FROM bills
+WHERE manager_note IS NOT NULL;
+```
+
+The application continues to preserve the original note in `raw_bill`, which is what the current rule engine reads. The generated column is a queryable projection, not a second independently writable copy. It is deliberately not indexed: the current synthetic bill table is small, and an index should only be added if measured query plans on representative data justify it.
 
 ## Daily meal cap query
 
@@ -72,4 +87,4 @@ For reproducible setup and test commands, see [runbook.md](runbook.md). Detailed
 
 ## Limitations and next work
 
-The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The project brief also calls for a migration/data-layer change announced at kickoff; coordinate the chosen new field or query pattern with the team before implementing it.
+The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The kickoff data-layer change is implemented as the generated `bills.manager_note` projection; its correctness is covered by the database integration test.
