@@ -25,7 +25,7 @@ OUT = ROOT / "data"
 # so imports such as `from app.engine import decide` work in PowerShell.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-ACTIVE_RULES = {f"R{i}" for i in range(13)}
+ACTIVE_RULES = {f"R{i}" for i in range(16)}
 LABEL_FIELDS = ["claim_id", "decision", "rule_no"]
 REPEATS = 3
 FORM_FIELDS = [
