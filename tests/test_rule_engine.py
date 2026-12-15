@@ -401,6 +401,38 @@ class RuleEngineTests(unittest.TestCase):
         self.assertEqual(res_hist.decision, "reject")
         self.assertEqual(res_hist.primary_rule_no, "R8")
 
+    def test_duplicate_precedes_arithmetic_when_both_rules_match(self):
+        bad_bill = make_bill(
+            bill_id="B1",
+            vendor="Olive Kitchen",
+            bill_number="DUP-100",
+            amount=Decimal("500.00"),
+            raw_bill={
+                "line_items": [
+                    {"description": "Meal", "qty": 2, "unit_price": 200, "amount": 400}
+                ],
+                "subtotal": 400,
+                "tax": 50,
+            },
+        )
+        duplicate = make_bill(
+            bill_id="B2",
+            vendor="olive kitchen",
+            bill_number="DUP-100",
+            amount=Decimal("500.00"),
+            raw_bill={
+                "line_items": [
+                    {"description": "Meal", "qty": 2, "unit_price": 200, "amount": 400}
+                ],
+                "subtotal": 400,
+                "tax": 50,
+            },
+        )
+        result = evaluate_claim(make_claim(bills=(bad_bill, duplicate)))
+        self.assertEqual({v.rule_no for v in result.violations}, {"R8", "R9"})
+        self.assertEqual(result.primary_rule_no, "R8")
+        self.assertEqual(result.decision, "reject")
+
     def test_r9_arithmetic_consistency_needs_more_info(self):
         bad_math = make_claim(
             bills=(
