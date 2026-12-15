@@ -15,6 +15,8 @@ One JSON object per line:
 ```
 
 - Dates in the form are ISO `YYYY-MM-DD`. A missing form field is `null` or absent (this is how R1 cases are made).
+- Optional form field `manager_note` (text or `null`): only read if draft rule R13 (weekend bill
+  needs a manager note) is switched on at kickoff. It is not one of the R1 required fields.
 - `text` is the raw bill as an employee would upload it: messy, any date format, ₹/Rs/INR, may miss fields (R2 cases).
 - A claim may have several bills (needed for R3 daily meal cap and R8 duplicates within a claim).
 

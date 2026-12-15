@@ -22,3 +22,9 @@
 {"query": "bought cigarettes and shampoo on the trip", "rule": "R11"}
 {"query": "a single invoice of 15000 from a G2 employee", "rule": "R12"}
 {"query": "one very large receipt above what the grade permits", "rule": "R12"}
+{"query": "dinner receipt is from a Sunday and nobody explained why", "rule": "R13"}
+{"query": "expense incurred on the weekend without a note from the manager", "rule": "R13"}
+{"query": "restaurant bill of 650 rupees shows only one total line, no breakdown of dishes", "rule": "R14"}
+{"query": "meal receipt above the limit is not itemized", "rule": "R14"}
+{"query": "employee stayed in the hotel for a week without approval", "rule": "R15"}
+{"query": "accommodation booked for 8 nights, no prior approval reference", "rule": "R15"}

@@ -13,7 +13,9 @@ sys.path.insert(0, str(ROOT))
 
 from app.extraction.regex_extractor import extract_regex
 from app.policy.loader import load_policy
-from eval import predict, retrieval_eval, run_eval
+from app.extraction.confidence import bill_confidence, claim_confidence
+from eval import coverage, extraction_eval, injection_eval, predict, retrieval_eval, run_eval
+from eval.member2_results import rank_metrics
 from eval.baselines import keyword_baseline, majority_baseline
 from eval.check_predictions import check
 from eval.data_io import load_claims, load_labels, sha256_file, write_predictions
@@ -181,12 +183,74 @@ class RunEvalGuardTests(unittest.TestCase):
             self.assertIn("baseline: keyword", run_eval.main(args))
 
 
+class ConfidenceTests(unittest.TestCase):
+    def test_clean_bill_is_full_confidence(self):
+        meal = load_claims(CLAIMS)[0]["bills"][0]["text"]
+        self.assertEqual(bill_confidence(extract_regex(meal)), (1.0, []))
+
+    def test_each_warning_lowers_confidence(self):
+        score, why = bill_confidence(extract_regex("Some text\nRs 250.00\nRs 100.00"))
+        self.assertLess(score, 0.5)
+        self.assertIn("missing amount", why)
+
+    def test_llm_regex_disagreement_and_fallback(self):
+        regex = extract_regex("Olive Kitchen\nDate: 11/03/2026\nTotal Rs 650.00")
+        llm = regex.model_copy(update={"amount": 560.0, "source": "llm+regex"})
+        score, why = claim_confidence([llm], [regex], "engine")
+        self.assertIn("LLM and regex disagree on amount", why)
+        self.assertEqual(claim_confidence([regex], [regex], "keyword")[0], 0.3)
+
+    def test_coverage_table(self):
+        gold = {"a": ("approve", "R0"), "b": ("reject", "R4")}
+        pred = {"a": ("approve", "R0", ""), "b": ("approve", "R0", "")}
+        table = coverage.coverage_table(gold, pred, {"a": 0.9, "b": 0.2}, thresholds=[0.0, 0.5])
+        self.assertEqual(table, [(0.0, 1.0, 0.5, 2), (0.5, 0.5, 1.0, 1)])
+
+    def test_predict_writes_trace_used_by_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "p.csv"
+            with mock.patch.object(predict, "load_engine", return_value=None):
+                predict.run(str(CLAIMS), str(out), use_llm=False)
+            with mock.patch("sys.stdout"):
+                table = coverage.main(["--labels", str(LABELS), "--pred", str(out)])
+            self.assertEqual(table[0][1], 1.0)          # threshold 0 covers every claim
+
+
+class InjectionEvalTests(unittest.TestCase):
+    def test_detector_has_no_false_alarms_on_the_set(self):
+        with mock.patch("sys.stdout"):
+            result = injection_eval.main()
+        self.assertEqual(result["false_alarms"], [])
+        self.assertGreater(result["recall"], 0.5)
+
+
 class RetrievalEvalTests(unittest.TestCase):
     def test_reports_both_retrievers(self):
         with mock.patch("sys.stdout"):
             results = retrieval_eval.main()
         self.assertEqual(set(results), {"keyword", "bm25"})
         self.assertTrue(all(0 <= v <= 1 for pair in results.values() for v in pair))
+
+
+class ExtractionEvalTests(unittest.TestCase):
+    def test_field_matching(self):
+        from datetime import date
+        self.assertTrue(extraction_eval.field_correct(date(2026, 3, 11), "2026-03-11"))
+        self.assertTrue(extraction_eval.field_correct("Blue  Mango cafe", "Blue Mango Cafe"))
+        self.assertTrue(extraction_eval.field_correct(399, 399.0))
+        self.assertTrue(extraction_eval.field_correct(None, ["4521313", None]))
+        self.assertFalse(extraction_eval.field_correct(None, "TR-03"))
+        self.assertFalse(extraction_eval.field_correct(True, None))
+
+    def test_gold_rows_have_every_field(self):
+        for row in extraction_eval.load_gold():
+            self.assertIn(row["split"], ("dev", "test"))
+            self.assertTrue(set(extraction_eval.FIELDS) <= set(row), row["bill_id"])
+
+    def test_rank_metrics(self):
+        m = rank_metrics([1, 2, None, 4])
+        self.assertEqual((m["top1"], m["top3"]), (0.25, 0.5))
+        self.assertAlmostEqual(m["mrr"], (1 + 0.5 + 0.25) / 4)
 
 
 if __name__ == "__main__":

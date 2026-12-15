@@ -1,0 +1,2 @@
+{"calls": {"ok": 65, "error: HTTPError": 10}, "latency_s": {"n_uncached": 65, "median": 2.907, "p90": 4.426, "max": 7.657}, "model": "gemini/gemini-3.5-flash-lite", "note": "run 1, empty cache; recorded from console output on 2026-12-15 (status codes not yet logged)"}
+{"calls": {"cached": 65, "ok": 9, "error: 429": 1}, "latency_s": {"n_uncached": 9, "median": 2.886, "p90": 3.860, "max": 4.540}, "model": "gemini/gemini-3.5-flash-lite", "note": "run 2, only the 10 bills that failed in run 1 were re-sent; recorded from console output on 2026-12-15"}
