@@ -118,6 +118,23 @@ The reviewer must include:
 - Short rationale tied to the policy text.
 - Policy-owner resolution if the rule or precedence is ambiguous.
 
+## Validate and compare completed reviews
+
+Run from the repository root after saving each reviewer's completed CSV as a separate file:
+
+```bash
+python -m eval.review_validation path/to/reviewer_a.csv
+python -m eval.review_validation path/to/reviewer_a.csv path/to/reviewer_b.csv
+```
+
+The validator checks all five case IDs, required fields, ISO-8601 timestamps, allowed decisions/rules, and distinct reviewer IDs. The comparison reports only cases where the primary decision or rule differs. It does **not** choose a winner or overwrite either reviewer's original labels. A policy owner must adjudicate disagreements and document the resolution.
+
+Run the automated tests with:
+
+```bash
+python -m pytest -q tests/test_review_validation.py
+```
+
 ## Interpretation
 
 This is a five-case targeted adjudication pack, not a representative test sample. Its results should be reported separately from the 80-case stress score and from the hidden hackathon test set. Do not use these five cases to claim generalization.
