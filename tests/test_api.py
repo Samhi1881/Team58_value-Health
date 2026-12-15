@@ -69,6 +69,9 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["version"], app.version)
         self.assertIn("ValueHealth", response.json()["name"])
+        body = response.json()
+        for key in ("commit", "policy_version", "decision_model", "llm_model", "llm_prompt_version"):
+            self.assertTrue(body[key], key)
 
     def test_health_and_rules_endpoints(self):
         health = self.client.get("/health")

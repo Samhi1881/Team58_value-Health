@@ -20,7 +20,10 @@ services:
       retries: 10
 
   api:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     container_name: valuehealth-api
     restart: unless-stopped
     depends_on:

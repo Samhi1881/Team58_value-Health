@@ -106,10 +106,36 @@ def health_check() -> HealthOut | JSONResponse:
     return HealthOut(status="ok", database="connected", rules_loaded=len(rules))
 
 
+def _commit_sha() -> str:
+    """GIT_COMMIT from the environment (set at Docker build), else the local git checkout."""
+    sha = os.getenv("GIT_COMMIT", "").strip()
+    if sha and sha != "unknown":
+        return sha
+    try:
+        import subprocess
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                             timeout=2, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return out.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
 @app.get("/version", tags=["Health"])
 def version_info() -> dict[str, str]:
-    """Return the application name and release version."""
-    return {"name": app.title, "version": app.version}
+    """Release version, the commit being served, and the model versions behind each decision."""
+    from app.extraction import llm_extractor
+    from app.policy.loader import load_policy
+
+    cfg = llm_extractor.llm_config()
+    return {
+        "name": app.title,
+        "version": app.version,
+        "commit": _commit_sha(),
+        "policy_version": f"v{load_policy().version}",
+        "decision_model": "deterministic rule engine (R0-R15)",
+        "llm_model": f"{cfg['provider']}/{cfg['model']}" if cfg else "none (rules-only)",
+        "llm_prompt_version": llm_extractor.PROMPT_VERSION,
+    }
 
 
 @app.get("/rules", response_model=list[RuleOut], tags=["Rules"])

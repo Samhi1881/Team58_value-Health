@@ -101,18 +101,27 @@ real key. Gemini is optional: without `LLM_PROVIDER` and `LLM_API_KEY`, everythi
 **2. Database, one command:**
 
 ```powershell
-.\scripts\setup.ps1
+.\scripts\setup.ps1          # Windows PowerShell
+```
+
+```bash
+./scripts/setup.sh           # macOS / Linux   (./scripts/setup.sh --app also starts the API and UI)
 ```
 
 This starts PostgreSQL, waits for its health check, applies schema, migrations and indexes,
 generates the seed-58 data, creates the employee-grouped split and loads it. It is safe to rerun
-and does not delete the Docker volume. For manual steps on any OS, see [docs/runbook.md](docs/runbook.md).
+and does not delete the Docker volume. Both scripts were run end to end on 2026-12-15 (the
+`.sh` version on macOS against a fresh PostgreSQL container). Manual steps: [docs/runbook.md](docs/runbook.md).
 
 **3. API and UI:**
 
-```powershell
-docker compose up --build -d
+```bash
+GIT_COMMIT=$(git rev-parse --short HEAD) docker compose up --build -d   # PowerShell: $env:GIT_COMMIT=(git rev-parse --short HEAD); docker compose up --build -d
 ```
+
+`GET /version` returns the release version, the commit SHA being served, the policy version,
+the decision model (deterministic rule engine) and the LLM model in use (`none (rules-only)` when
+no key is configured).
 
 | Service | URL |
 |---|---|
@@ -179,7 +188,7 @@ request to `main`. The run on commit `a88152f` (2026-12-15) passed **122 of 122 
 
 - `requirements-lock.txt` pins the verified package versions (versions, not hashes); `requirements.txt` gives supported ranges; `requirements-results.txt` adds matplotlib for charts only.
 - `.env.example` documents settings and must never hold real credentials. Keep keys in your local `.env` (git-ignored).
-- `GET /health` and `GET /version` endpoints; Docker Compose services have health checks.
+- `GET /health` and `GET /version` (commit SHA and model versions); Docker Compose services have health checks.
 
 ## Documentation
 
