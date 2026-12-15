@@ -1132,6 +1132,7 @@ def _evaluate_r6(claim: ClaimData, policy: Policy, context: RuleContext) -> Rule
 
 def _evaluate_r11(claim: ClaimData, policy: Policy, context: RuleContext) -> RuleFinding:
     not_itemised: list[dict[str, Any]] = []
+    unknown_amount: list[dict[str, Any]] = []
     partial_excluded: list[dict[str, Any]] = []
 
     for bill in claim.bills:
@@ -1188,6 +1189,8 @@ def _evaluate_r11(claim: ClaimData, policy: Policy, context: RuleContext) -> Rul
                     "reason": "bill mentions alcohol or personal items and is not itemised",
                 }
             )
+        elif prohibited_amt <= 0:
+            unknown_amount.append({"bill_id": bill.bill_id, "terms": sorted(matched_terms), "reason": "prohibited item detected but its amount could not be isolated"})
         else:
             total_amt = bill.amount or Decimal("0.00")
             allowed_amt = max(Decimal("0.00"), _quantize_money(total_amt - prohibited_amt))
@@ -1199,14 +1202,14 @@ def _evaluate_r11(claim: ClaimData, policy: Policy, context: RuleContext) -> Rul
                 }
             )
 
-    if not_itemised:
+    if not_itemised or unknown_amount:
         return RuleFinding(
             rule_no="R11",
             rule_description=_rule_description("R11", policy, context),
             status="needs_more_info",
-            message=not_itemised[0]["reason"],
-            bill_ids=tuple(n["bill_id"] for n in not_itemised),
-            evidence={"not_itemised": not_itemised, "partial_excluded": partial_excluded},
+            message=(not_itemised or unknown_amount)[0]["reason"],
+            bill_ids=tuple(item["bill_id"] for item in not_itemised + unknown_amount),
+            evidence={"not_itemised": not_itemised, "unknown_prohibited_amount": unknown_amount, "partial_excluded": partial_excluded},
         )
     if partial_excluded:
         first = partial_excluded[0]
