@@ -229,3 +229,22 @@ reproduction.
 To restore the session defaults after the forced sequential-scan comparison,
 run `RESET enable_indexscan;`, `RESET enable_indexonlyscan;`, and
 `RESET enable_bitmapscan;`.
+
+
+### Claims by employee and travel date query plan (2026-12-15)
+
+The query filtering claims for `EMP025` over the 2026 calendar year and ordering
+by `travel_start DESC` was run before and after `ANALYZE claims;`. The
+`claims` table contains 100 rows and has the composite index
+`idx_claims_employee_dates` on `(employee_id, travel_start, travel_end)`.
+
+| Run | Planner access path | Rows returned | Rows removed by filter | Execution time |
+|---|---|---:|---:|---:|
+| Before ANALYZE | Seq Scan + Sort | 8 | 92 | 3.824 ms |
+| After ANALYZE | Seq Scan + Sort | 8 | 92 | 0.305 ms |
+
+PostgreSQL chose a sequential scan in both runs because this test table is very
+small. The index exists, but this query-plan capture does not demonstrate its
+use. The lower second-run time is an observed local timing, not evidence that
+ANALYZE or the index caused a performance improvement; cache state and other
+runtime effects can change single-run measurements.
