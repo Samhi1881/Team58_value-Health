@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS bills (
     amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     category TEXT NOT NULL CHECK (category IN ('meal', 'cab', 'hotel', 'train')),
     gst_number TEXT,
-    raw_bill JSONB NOT NULL DEFAULT '{}'::jsonb
+    raw_bill JSONB NOT NULL DEFAULT '{}'::jsonb,
+    manager_note TEXT GENERATED ALWAYS AS (NULLIF(BTRIM(raw_bill->>'manager_note'), '')) STORED
 );
 
 CREATE TABLE IF NOT EXISTS policy_rules (
