@@ -17,6 +17,8 @@ from eval.data_io import PRED_HEADER, load_claims
 
 
 SOURCES = {"engine", "keyword", "last_resort"}
+VALID_DECISIONS = {"approve", "reject", "needs_more_info"}
+VALID_RULES = {f"R{i}" for i in range(16)}
 
 
 def audit(claims_path, pred_path, trace_file=None):
@@ -41,6 +43,10 @@ def audit(claims_path, pred_path, trace_file=None):
             cid, decision, rule_no, reason = row
             if cid in predictions:
                 problems.append(f"duplicate prediction for {cid}")
+            if decision not in VALID_DECISIONS:
+                problems.append(f"prediction line {line}: invalid decision {decision!r}")
+            if rule_no not in VALID_RULES:
+                problems.append(f"prediction line {line}: invalid rule_no {rule_no!r}")
             predictions[cid] = (decision, rule_no, reason)
 
     expected = set(claim_ids)
@@ -85,6 +91,12 @@ def audit(claims_path, pred_path, trace_file=None):
             source_counts[source] = source_counts.get(source, 0) + 1
             if source != "engine":
                 warnings.append(f"{cid}: prediction used {source} fallback")
+        decision = entry.get("decision")
+        rule_no = entry.get("rule_no")
+        if decision not in VALID_DECISIONS:
+            problems.append(f"{cid}: invalid trace decision {decision!r}")
+        if rule_no not in VALID_RULES:
+            problems.append(f"{cid}: invalid trace rule_no {rule_no!r}")
         confidence = entry.get("confidence")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
             problems.append(f"{cid}: confidence must be a finite number between 0 and 1")
