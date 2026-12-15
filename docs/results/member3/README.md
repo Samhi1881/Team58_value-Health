@@ -1,4 +1,4 @@
-﻿# Member 3 — Results
+﻿# Member 3 — Sabari LRM: rule-engine and application results
 
 ## V4 Synthetic Stress-Test Evaluation
 
