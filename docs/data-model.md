@@ -72,16 +72,23 @@ ORDER BY bill_date DESC
 LIMIT 20;
 ```
 
-Observed local single-run timings (2026-12-14):
+Observed local single-run timings:
 
-| Plan | Access path | Execution time |
-|---|---|---:|
-| Normal planner | Backward Index Scan using `idx_history_employee_date` | 36.438 ms |
-| Sequential scan forced for comparison | Seq Scan + Sort | 396.596 ms |
+| Run date | Plan | Access path | Execution time |
+|---|---|---|---:|
+| 2026-12-14 | Normal planner | Backward Index Scan using `idx_history_employee_date` | 36.438 ms |
+| 2026-12-14 | Sequential scan forced for comparison | Seq Scan + Sort | 396.596 ms |
+| 2026-12-15 | Normal planner | Backward Index Scan using `idx_history_employee_date` | 14.606 ms |
+| 2026-12-15 | Index scans disabled | Seq Scan + top-N Sort | 236.539 ms |
 
-The forced sequential scan examined 50,000 rows and removed 49,888 rows using the employee filter. The normal plan used the employee/date index and avoided a separate sort. These are single-run local observations, not a controlled benchmark or guaranteed speedup; cache state and machine load affect timings.
-
-A prior experiment with regular index scans disabled still used a Bitmap Index Scan. That plan is not a sequential scan and should not be presented as one.
+For the 2026-12-15 comparison, the sequential scan examined all 50,000 rows,
+removed 49,888 rows using the employee filter, and sorted the 112 matching rows
+to return the newest 20. The normal index-backed plan returned 20 rows in index
+order without a separate sort. The observed execution times in that pair differ
+by approximately 16.2x. These are individual local observations, not a
+controlled benchmark or guaranteed speedup; cache state, machine load and
+planning overhead affect timings. The 2026-12-14 results are retained as
+historical observations.
 
 For reproducible setup and test commands, see [runbook.md](runbook.md). Detailed dataset provenance and duplicate examples are in [../DATA.md](../DATA.md).
 
