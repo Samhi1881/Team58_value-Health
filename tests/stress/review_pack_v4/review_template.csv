@@ -1,0 +1,6 @@
+case_id,reviewer_id,reviewed_at,policy_version,decision,primary_rule,secondary_findings,required_evidence,rationale,policy_owner_resolution
+ST-004,,,,,,,,,
+ST-005,,,,,,,,,
+ST-017,,,,,,,,,
+ST-074,,,,,,,,,
+ST-075,,,,,,,,,
