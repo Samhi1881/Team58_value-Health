@@ -43,7 +43,7 @@ results:
 	$(PY) -m eval.member2_results $(if $(NO_LLM),--no-llm-extraction,)
 
 test:
-	$(PY) -m pytest -q tests/test_policy.py tests/test_extraction.py tests/test_rag.py tests/test_eval.py tests/test_split_data.py
+	$(PY) -m pytest -q tests/test_policy.py tests/test_extraction.py tests/test_rag.py tests/test_eval.py tests/test_split_data.py tests/test_audit_run.py
 
 policy-doc:
 	$(PY) -m app.policy.loader --markdown > docs/policy_v1.md
