@@ -118,3 +118,22 @@ statistics refresh.
 ### Historical duplicate lookup
 
 A duplicate-key lookup on the 50,000-row claims_history table uses the composite expression index idx_history_duplicate_lookup on (lower(vendor), bill_number, bill_date, amount). PostgreSQL selected an Index Scan using this index. The observed execution time was 3.192 ms (planning time 12.586 ms); zero rows matched the tested key (Cedar Stay / BILL-00019 / 2026-06-09 / 650). This confirms index selection, not the existence of a matching historical record. It is a single local observation, not a controlled benchmark.
+
+
+### Latest 50,000-row history index recheck (2026-12-15)
+
+After checking the PostgreSQL catalog, all eight relevant indexes on
+`claims`, `bills`, and `claims_history` reported both
+`indisvalid = true` and `indisready = true`. The history lookups were then
+rerun:
+
+| Query | Planner access path | Rows returned | Planning time | Execution time |
+|---|---|---:|---:|---:|
+| Employee/date lookup for EMP025, newest 20 rows | Backward Index Scan using `idx_history_employee_date` | 20 | 5.650 ms | 6.023 ms |
+| Historical duplicate lookup for Cedar Stay / BILL-00019 / 2026-06-09 / 650 | Index Scan using `idx_history_duplicate_lookup` | 0 | 6.708 ms | 2.772 ms |
+
+The historical duplicate lookup returned zero rows because the tested key was
+not present in `claims_history`; PostgreSQL still selected the intended
+expression index. These are single-run local observations, not a controlled
+benchmark or guaranteed timings. Earlier observations above are retained as
+historical results.
