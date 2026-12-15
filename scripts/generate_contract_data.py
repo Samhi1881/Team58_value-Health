@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_CLAIMS = ROOT / "tests" / "fixtures" / "fixture_claims.jsonl"
 FIXTURE_LABELS = ROOT / "tests" / "fixtures" / "fixture_labels.csv"
+INDEPENDENT_TEST_CLAIMS = ROOT / "tests" / "fixtures" / "independent_test_claims.jsonl"
+INDEPENDENT_TEST_LABELS = ROOT / "tests" / "fixtures" / "independent_test_labels.csv"
 OUT = ROOT / "data"
 # Running a script by path puts scripts/ on sys.path; add the repository root
 # so imports such as `from app.engine import decide` work in PowerShell.
@@ -36,9 +38,9 @@ FORM_FIELDS = [
 ]
 
 
-def read_fixtures() -> list[dict]:
+def read_fixtures(path: Path = FIXTURE_CLAIMS) -> list[dict]:
     claims = []
-    with FIXTURE_CLAIMS.open(encoding="utf-8") as handle:
+    with path.open(encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, 1):
             if line.strip():
                 try:
@@ -46,13 +48,13 @@ def read_fixtures() -> list[dict]:
                 except json.JSONDecodeError as err:
                     raise ValueError(f"Invalid fixture JSON on line {line_no}: {err}") from err
     if not claims:
-        raise ValueError(f"No fixture claims found in {FIXTURE_CLAIMS}")
+        raise ValueError(f"No fixture claims found in {path}")
     return claims
 
 
-def validate_fixture_labels(fixtures: list[dict]) -> None:
-    """Confirm the production engine still agrees with the team's reviewed labels."""
-    with FIXTURE_LABELS.open(encoding="utf-8-sig", newline="") as handle:
+def validate_fixture_labels(fixtures: list[dict], labels_path: Path = FIXTURE_LABELS) -> None:
+    """Confirm the production engine agrees with independently reviewed labels."""
+    with labels_path.open(encoding="utf-8-sig", newline="") as handle:
         expected = {
             row["claim_id"]: (row["decision"], row["rule_no"])
             for row in csv.DictReader(handle)
@@ -185,15 +187,21 @@ def main() -> int:
         )
         return 1
 
-    fixtures = read_fixtures()
-    validate_fixture_labels(fixtures)
-    print(f"Reviewed fixture labels verified: {len(fixtures)}")
+    dev_fixtures = read_fixtures()
+    test_fixtures = read_fixtures(INDEPENDENT_TEST_CLAIMS)
+    validate_fixture_labels(dev_fixtures, FIXTURE_LABELS)
+    validate_fixture_labels(test_fixtures, INDEPENDENT_TEST_LABELS)
+    print(f"Reviewed development fixture labels verified: {len(dev_fixtures)}")
+    print(f"Independent test labels verified: {len(test_fixtures)}")
     all_counts = {}
     all_claim_ids = {}
     all_employees = {}
 
     for split in ("dev", "test"):
-        claims = build_claims(fixtures, split)
+        if split == "dev":
+            claims = build_claims(dev_fixtures, split)
+        else:
+            claims = [make_claim(claim, split, i, "independent") for i, claim in enumerate(test_fixtures, 1)]
         ids = [claim["claim_id"] for claim in claims]
         employees = [
             (claim.get("form") or {}).get("employee_id")
@@ -225,7 +233,7 @@ def main() -> int:
             f"{rule}={all_counts[split][rule]}" for rule in sorted(ACTIVE_RULES)
         ))
     print("Employee overlap: 0")
-    print("Note: dev/test are fixture expansions, not independent held-out examples.")
+    print("Test split: independently authored scenarios; not cloned from development fixtures.")
     print(f"Files: {OUT / 'dev_claims.jsonl'}, {OUT / 'dev_labels.csv'}")
     print(f"       {OUT / 'test_claims.jsonl'}, {OUT / 'test_labels.csv'}")
 
