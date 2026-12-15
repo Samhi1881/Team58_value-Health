@@ -57,7 +57,7 @@ def audit(claims_path, pred_path, trace_file=None):
                 problems.append(f"prediction line {line}: invalid decision {decision!r}")
             if not isinstance(rule_no, str) or rule_no not in VALID_RULES:
                 problems.append(f"prediction line {line}: invalid rule_no {rule_no!r}")
-            elif decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
+            elif isinstance(decision, str) and decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
                 problems.append(f"prediction line {line}: decision {decision!r} is not allowed for {rule_no}")
             predictions[cid] = (decision, rule_no, reason)
 
@@ -105,11 +105,11 @@ def audit(claims_path, pred_path, trace_file=None):
                 warnings.append(f"{cid}: prediction used {source} fallback")
         decision = entry.get("decision")
         rule_no = entry.get("rule_no")
-        if decision not in VALID_DECISIONS:
+        if not isinstance(decision, str) or decision not in VALID_DECISIONS:
             problems.append(f"{cid}: invalid trace decision {decision!r}")
         if rule_no not in VALID_RULES:
             problems.append(f"{cid}: invalid trace rule_no {rule_no!r}")
-        elif decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
+        elif isinstance(decision, str) and decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
             problems.append(f"{cid}: trace decision {decision!r} is not allowed for {rule_no}")
         confidence = entry.get("confidence")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
