@@ -534,6 +534,47 @@ class RuleEngineTests(unittest.TestCase):
         )
         self.assertEqual(evaluate_claim(safe_drinks).primary_rule_no, "R0")
 
+    def test_r11_prohibited_item_with_unknown_amount_requires_more_info(self):
+        claim = make_claim(bills=(make_bill(amount=Decimal("500.00"), has_prohibited_item=True, prohibited_amount=Decimal("0.00"), itemised=True),))
+        result = evaluate_claim(claim)
+        self.assertEqual(result.decision, "needs_more_info")
+        self.assertEqual(result.primary_rule_no, "R11")
+        self.assertIn("amount could not be isolated", result.detail)
+
+
+    def test_r11_derives_prohibited_amount_when_extractor_returns_zero(self):
+        claim = make_claim(bills=(make_bill(
+            amount=Decimal("500.00"),
+            has_prohibited_item=True,
+            prohibited_amount=Decimal("0.00"),
+            itemised=True,
+            raw_bill={"line_items": [
+                {"description": "Dinner", "amount": "350.00"},
+                {"description": "Beer", "amount": "100.00"},
+                {"description": "Wine", "amount": "50.00"},
+            ]},
+        ),))
+        result = evaluate_claim(claim)
+        self.assertEqual(result.decision, "approve")
+        self.assertTrue(result.partial_approval)
+        self.assertEqual(result.primary_rule_no, "R11")
+        self.assertEqual(result.findings[[f.rule_no for f in result.findings].index("R11")].evidence["partial_excluded"][0]["prohibited_amount"], "150.00")
+
+    def test_r11_does_not_double_count_pre_extracted_prohibited_amount(self):
+        claim = make_claim(bills=(make_bill(
+            amount=Decimal("500.00"),
+            has_prohibited_item=True,
+            prohibited_amount=Decimal("100.00"),
+            itemised=True,
+            raw_bill={"line_items": [
+                {"description": "Dinner", "amount": "400.00"},
+                {"description": "Beer", "amount": "100.00"},
+            ]},
+        ),))
+        result = evaluate_claim(claim)
+        r11 = next(f for f in result.findings if f.rule_no == "R11")
+        self.assertEqual(r11.evidence["partial_excluded"][0]["prohibited_amount"], "100.00")
+
     def test_r12_grade_bill_limit_manager_approval(self):
         over_g1 = make_claim(
             grade="G1",
