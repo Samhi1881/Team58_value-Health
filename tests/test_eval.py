@@ -207,6 +207,12 @@ class ConfidenceTests(unittest.TestCase):
         self.assertLess(score, 0.5)
         self.assertIn("missing amount", why)
 
+    def test_mismatched_bill_lists_force_manual_review_confidence(self):
+        bill = extract_regex(load_claims(CLAIMS)[0]["bills"][0]["text"])
+        score, why = claim_confidence([bill, bill], [bill], "engine")
+        self.assertEqual(score, 0.0)
+        self.assertIn("extraction alignment error: 2 final bill(s) but 1 regex bill(s); manual review required", why)
+
     def test_llm_regex_disagreement_and_fallback(self):
         regex = extract_regex("Olive Kitchen\nDate: 11/03/2026\nTotal Rs 650.00")
         llm = regex.model_copy(update={"amount": 560.0, "source": "llm+regex"})
