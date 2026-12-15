@@ -54,6 +54,8 @@ def claim_confidence(finals, regexes, source):
         return FALLBACK_CONFIDENCE, [f"decided by {source}"]
     if not finals:
         return 0.0, ["no bills"]
+    if len(finals) != len(regexes):
+        return 0.0, [f"extraction alignment error: {len(finals)} final bill(s) but {len(regexes)} regex bill(s); manual review required"]
     scored = [bill_confidence(f, r) for f, r in zip(finals, regexes)]
     score = min(s for s, _ in scored)
     reasons = sorted({reason for _, rs in scored for reason in rs})
