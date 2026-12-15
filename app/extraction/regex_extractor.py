@@ -184,9 +184,14 @@ def parse_train_class(text):
 
 
 def parse_nights(text):
-    m = re.search(r"\b(\d{1,2})\s*nights?\b", text, re.I) or re.search(r"\bnights?\s*[:x]?\s*(\d{1,2})\b", text, re.I)
+    # Match an explicit nights value on one line. Do not let \s cross a
+    # newline and accidentally pair a date's final digits with "Nights".
+    m = re.search(
+        r"(?im)^\s*(?:nights?\s*[:=]\s*(\d{1,2})|(\d{1,2})[ \t]+nights?)\b",
+        text,
+    )
     if m:
-        return int(m[1])
+        return int(m[1] or m[2])
     cin = re.search(r"check-?in[^\n]*", text, re.I)
     cout = re.search(r"check-?out[^\n]*", text, re.I)
     if cin and cout:
