@@ -87,13 +87,13 @@ class DatabaseTests(unittest.TestCase):
                 SET raw_bill = COALESCE(raw_bill, '{}'::jsonb) || %s
                 WHERE bill_id = %s
                 """,
-                (Jsonb({"manager_note": note}), row["bill_id"]),
+                (Jsonb({"manager_note": note}), row[0]),
             )
             generated = self.conn.execute(
                 "SELECT manager_note FROM bills WHERE bill_id = %s",
                 (row["bill_id"],),
             ).fetchone()
-            self.assertEqual(generated["manager_note"], note)
+            self.assertEqual(generated[0], note)
 
     def test_non_positive_history_amount_is_rejected(self):
         with self.assertRaises(CheckViolation):
