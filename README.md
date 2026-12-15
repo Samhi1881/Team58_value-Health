@@ -195,8 +195,9 @@ make test                                 # policy, extraction, RAG, evaluation 
 ```
 
 GitHub Actions ([`.github/workflows/data-layer-tests.yml`](.github/workflows/data-layer-tests.yml))
-builds a PostgreSQL 16 service, loads the data and runs the full suite on every push and pull
-request to `main`. The run on commit `a88152f` (2026-12-15) passed **122 of 122 tests**.
+builds a PostgreSQL 16 service, loads the data, runs a lint pass (ruff: syntax errors and
+undefined names) and runs the full suite on every push and pull request to `main`. Every run on
+`main` on 2026-12-15 from commit `a88152f` onwards passed **122 of 122 tests**.
 
 ## Configuration
 
