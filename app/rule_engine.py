@@ -1304,7 +1304,7 @@ def bill_record_to_bill_data(bill_id: str, record: BillRecord) -> BillData:
         ),
         category=record.category,
         gst_number=record.gst_number,
-        raw_bill={"source": record.source},
+        raw_bill={"source": record.source, "manager_note": record.manager_note},
         bill_time=record.bill_time,
         gst_valid=record.gst_valid,
         gst_amount=Decimal(str(record.gst_amount or 0.0)),
