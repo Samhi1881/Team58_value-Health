@@ -144,20 +144,20 @@ rules:
   - id: R13
     title: Weekend claim note
     decision: needs_more_info
-    active: false
+    active: true
     text: A bill dated on a Saturday or Sunday needs a manager note explaining the business purpose.
     keywords: [weekend, saturday, sunday, manager note]
 
   - id: R14
     title: Itemised meal bill
     decision: needs_more_info
-    active: false
+    active: true
     text: A meal bill above INR 400 must be itemised.
     keywords: [meal, itemised, itemized, items, breakdown]
 
   - id: R15
     title: Long hotel stay
     decision: needs_more_info
-    active: false
+    active: true
     text: A hotel stay of more than 5 nights needs prior approval.
     keywords: [hotel, long stay, nights, extended stay, approval]
