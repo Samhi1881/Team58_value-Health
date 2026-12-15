@@ -58,9 +58,12 @@ def audit(claims_path, pred_path, trace_file=None):
                 except json.JSONDecodeError as err:
                     problems.append(f"trace line {line}: invalid JSON ({err})")
                     continue
+                if not isinstance(entry, dict):
+                    problems.append(f"trace line {line}: each JSON value must be an object")
+                    continue
                 cid = entry.get("claim_id")
-                if not cid:
-                    problems.append(f"trace line {line}: missing claim_id")
+                if not isinstance(cid, str) or not cid:
+                    problems.append(f"trace line {line}: missing or invalid claim_id")
                     continue
                 if cid in traces:
                     problems.append(f"duplicate trace for {cid}")
