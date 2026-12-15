@@ -25,6 +25,7 @@ class BillRecord(BaseModel):
     prohibited_amount: float = 0.0           # sum of prohibited item lines (excluded from payment)
     approval_ref: Optional[str] = None
     manager_note: Optional[str] = None
+    business_reason: Optional[str] = None  # reason for early-morning cab rides (R4)
     train_class: Optional[TrainClass] = None
     nights: Optional[int] = None             # hotel nights
     distance_km: Optional[int] = None        # train journey distance, if printed
