@@ -43,7 +43,7 @@ Decisions: approve, reject, needs_more_info. Every decision cites exactly one ru
 
 When a claim violates several rules, the first active rule in this order decides:
 
-R1 > R2 > R8 > R9 > R7 > R10 > R4 > R5 > R12 > R14 > R13 > R15 > R6 > R11 > R3
+R1 > R2 > R8 > R9 > R7 > R10 > R4 > R5 > R12 > R13 > R15 > R6 > R11 > R14 > R3
 
 1. Completeness first: no other check can be trusted without the data.
 2. Fraud and bill integrity (duplicate, arithmetic).
