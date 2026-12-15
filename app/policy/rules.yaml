@@ -37,7 +37,7 @@ params:
 #   4) fixable: only an approval or a document is missing (R5, R12, drafts R14, R13, R15);
 #   5) partial approval: only the allowed part is paid (R6, R11, then R3).
 # Inactive rules are skipped. R0 applies only when nothing else matched.
-precedence: [R1, R2, R8, R9, R7, R10, R4, R5, R12, R14, R13, R15, R6, R11, R3]
+precedence: [R1, R2, R8, R9, R7, R10, R4, R5, R12, R13, R15, R6, R11, R14, R3]
 
 rules:
   - id: R0
