@@ -4,7 +4,7 @@ Team 58 implementation for the ValueHealth AI/ML hiring hackathon.
 
 **Track:** A — Expense Claim Checker  
 **Repository:** https://github.com/Samhi1881/Team58_value-Health  
-**Deployment:** No deployed URL is currently declared. The local Docker Compose stack is documented below.
+**Deployment:** No deployed URL is currently declared. The repository and local Docker Compose stack are the submission; no external deployment is claimed.
 
 ## What it does
 
@@ -14,13 +14,13 @@ The final decision is made by the deterministic rule engine. An optional LLM can
 
 ## Team contributions
 
-| Member | Team member | Main contribution |
-|---|---|---|
-| Member 1 | **Gorantla Samhitha** | Synthetic data generation and split, PostgreSQL schema, constraints, seed/load workflow, duplicate detection, cross-claim SQL, indexes, query-plan evidence, data validation and database tests. |
-| Member 2 | **Sabari L R M** | Policy configuration, bill extraction, RAG/reason generation, evaluation harness and AI usage log. |
-| Member 3 | **Adithya Rajesh** | Rule engine, FastAPI backend, transactional persistence, audit logs, Streamlit UI, API tests and Docker application deployment. |
+| Member | Team member | GitHub | Main contribution |
+|---|---|---|---|
+| Member 1 | **Gorantla Samhitha** | [Samhi1881](https://github.com/Samhi1881) | Synthetic data generation and split, PostgreSQL schema, constraints, seed/load workflow, duplicate detection, cross-claim SQL, indexes, query-plan evidence, data validation and database tests. |
+| Member 2 | **Sabari LRM** | [SabariLRM](https://github.com/SabariLRM) | Policy configuration, bill extraction, RAG/reason generation, evaluation harness and AI usage log. |
+| Member 3 | **Adithya Rajesh** | [adithyx-0](https://github.com/adithyx-0) | Rule engine, FastAPI backend, transactional persistence, audit logs, Streamlit UI, API tests and Docker application deployment. |
 
-Each member must make at least one commit from their own GitHub account before the submission freeze. The table records workstream ownership; it is not a substitute for verifying author identities in Git history.
+Each member is required to make commits from their own GitHub account. The table records workstream ownership; verify all three author accounts in the repository commit history before submission. A role description is not proof of an individual commit.
 
 ## Architecture
 
@@ -33,45 +33,36 @@ Each member must make at least one commit from their own GitHub account before t
 5. PostgreSQL stores claims, bills, decisions and audit events with integrity constraints.
 6. API/UI returns the decision and explanation.
 
-See [architecture](docs/architecture.md), [API reference](docs/api-reference.md), and [backend/deployment notes](docs/backend-deployment.md).
+See [architecture](docs/architecture.md), [data model](docs/data-model.md), [API reference](docs/api-reference.md), and [backend/deployment notes](docs/backend-deployment.md).
 
-## Quick start — Docker
+## Quick start — Windows PowerShell
 
-Prerequisites: Git, Docker Desktop, and Python 3.11+ for local scripts/tests.
+Prerequisites: Git, Docker Desktop with the Linux engine running, and Python 3.11+.
 
-Start the database and initialize schema/indexes on a fresh volume:
+Create and activate a virtual environment, then install the exact tested dependency versions:
 
-```bash
-docker compose up -d db
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements-lock.txt
 ```
 
-Install Python dependencies:
+Copy `.env.example` to `.env` if you need to customize local settings. The committed example contains local development defaults and no real API key. Keep actual credentials in your local environment only.
 
-```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
+### One-command database setup
+
+From the repository root, run:
+
+```powershell
+.\scripts\setup.ps1
 ```
 
-Generate the deterministic seed data, create the employee-grouped split, and load PostgreSQL:
+The script starts PostgreSQL, waits for its health check, applies the schema, additive migrations and indexes, generates the deterministic seed-58 data, creates the employee-grouped split, and loads the data. It is designed to be safe to rerun against the local development database; it does not delete the Docker volume. The load script refreshes the synthetic history table.
 
-```bash
-python scripts/generate_data.py
-python scripts/split_data.py
-python scripts/load_data.py
-```
+To start the API and UI containers:
 
-Start the API and UI in separate terminals:
-
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-streamlit run ui/streamlit_app.py --server.port 8501
-```
-
-Or start the full stack:
-
-```bash
+```powershell
 docker compose up --build -d
 ```
 
@@ -80,7 +71,7 @@ docker compose up --build -d
 - Version: http://localhost:8000/version
 - Streamlit: http://localhost:8501
 
-Copy .env.example to .env for local configuration. Keep real API keys and database passwords out of Git. Without an LLM key/provider, the rules-only path is available.
+For Linux/macOS or manual database setup, see [docs/runbook.md](docs/runbook.md). On an existing database volume, migrations are applied by the setup script as well as during a fresh setup.
 
 ## Predictions and evaluation
 
@@ -90,17 +81,18 @@ The required Track A prediction CSV format is:
 claim_id,decision,rule_no,reason
 ```
 
-Generate the official test-set predictions from the supplied test claims and validate the template:
+Generate and validate the official test-set predictions:
 
-```bash
-make predict SPLIT=test NO_LLM=1
+```powershell
+python -m eval.predict --claims data/test_claims.jsonl --out predictions/test_predictions.csv --no-llm
+python -m eval.check_predictions --claims data/test_claims.jsonl --pred predictions/test_predictions.csv
 ```
 
-This writes predictions/test_predictions.csv and checks that there is exactly one valid decision/rule/reason per test claim. The current repository includes the validated 48-row file at [predictions/test_predictions.csv](predictions/test_predictions.csv), committed as `f427be7` (all 48 predictions were produced by the rule engine; format checker returned `OK`). This is a committed prediction artifact, not a measured hidden-test score. The test claims/labels must be present locally as specified in docs/data-contract.md; do not substitute stress-test predictions for the official test-set file. If the team is using LLM extraction for its final run, remove NO_LLM=1 only after agreeing and recording the provider/model.
+The repository contains [predictions/test_predictions.csv](predictions/test_predictions.csv), a validated 48-row artifact committed to `main`. All 48 predictions were generated by the deterministic rule engine and the format checker returned `OK`. This confirms file shape and row coverage; it is **not** a measured hidden-test score or proof of 100% prediction accuracy. Do not substitute synthetic stress predictions for the official test-set file.
 
 ### Development results
 
-The repository's contract-compatible dev/test evaluation results are documented in [docs/evaluation.md](docs/evaluation.md), with the construction caveat stated there. A separate 80-case synthetic stress test produced:
+The full evaluation design, data splits and caveats are documented in [docs/evaluation.md](docs/evaluation.md). A separate 80-case synthetic stress test produced:
 
 | Metric | V4 result |
 |---|---:|
@@ -109,38 +101,44 @@ The repository's contract-compatible dev/test evaluation results are documented 
 | Macro F1 | 0.9411 |
 | Mismatches | 5 |
 
-This stress test uses draft policy-derived synthetic labels, not blind independently reviewed ground truth. It is not a real-world accuracy estimate. See [V4 error analysis](docs/error-analysis.md) and [machine-readable metrics](eval/stress_evaluation_v4.json).
+The stress test uses draft policy-derived synthetic labels, not blind independently reviewed ground truth. It is not a real-world accuracy estimate. See [V4 error analysis](docs/error-analysis.md) and [machine-readable metrics](eval/stress_evaluation_v4.json).
 
-## Database and index rationale
+## Database schema and index rationale
 
 PostgreSQL is used for relational integrity, transactional writes, duplicate prevention, cross-claim aggregation, JSONB bill payloads and query-plan inspection.
 
-- sql/schema.sql defines employees, claims, bills, policy_rules, decisions, audit_log and claims_history.
-- sql/indexes.sql creates employee/date, meal, duplicate-key and history indexes.
-- sql/migrations/ contains additive schema migrations.
-- scripts/generate_data.py creates the seed-58 fictional dataset; scripts/load_data.py loads it.
-- The exact duplicate index is uq_bills_duplicate_key on lower(vendor), bill_number, bill_date and amount.
-- Query-plan rationale and observed EXPLAIN ANALYZE timings are in [docs/data-model.md](docs/data-model.md). The 50,000-row employee/date comparison is a single local observation, not a guaranteed speedup.
+- `sql/schema.sql` defines employees, claims, bills, policy_rules, decisions, audit_log and claims_history.
+- `sql/indexes.sql` creates employee/date, meal, duplicate-key and history indexes.
+- `sql/migrations/` contains additive migrations for existing databases.
+- `scripts/generate_data.py` creates the seed-58 fictional dataset; `scripts/split_data.py` creates an employee-grouped split; `scripts/load_data.py` loads it.
+- `scripts/setup.ps1` runs the database setup steps from one command.
+- The exact duplicate index is `uq_bills_duplicate_key` on lower(vendor), bill_number, bill_date and amount.
+- Query-plan rationale and observed EXPLAIN ANALYZE timings are in [docs/data-model.md](docs/data-model.md) and [docs/query_plans/README.md](docs/query_plans/README.md). The 50,000-row employee/date comparison is a single local observation, not a guaranteed speedup.
 
-For clean setup and troubleshooting, see [docs/runbook.md](docs/runbook.md).
+For manual setup and troubleshooting, see [docs/runbook.md](docs/runbook.md).
 
-## Tests
+## Tests and verification
 
-Run the complete test discovery suite after starting PostgreSQL:
+Run the full automated suite after database setup:
 
-```bash
+```powershell
 python -m unittest discover -s tests -v
 ```
 
-A verified local run on 2026-12-15 passed 54 tests across database (8), extraction (29), and rule engine (17). API integration tests are part of the repository suite and should also be run before freeze.
+The latest reported local verification on 2026-12-15 passed **119 tests**. The run covered API integration, database, evaluation, extraction, policy, RAG, rule engine and split-data tests. Dependency validation in the isolated Python environment also passed with `pip check`. Test results describe that local run; reviewers should rerun the suite from a clean clone.
+
+GitHub Actions includes a PostgreSQL-backed data-layer workflow at [`.github/workflows/data-layer-tests.yml`](.github/workflows/data-layer-tests.yml).
 
 ## Configuration and production basics
 
-- Dependencies: requirements.txt (currently bounded version ranges; a fully resolved lock file is still required for strict reproducibility).
-- Environment template: .env.example (verify no credentials before submission).
-- Health endpoint: GET /health.
-- Version endpoint: GET /version.
-- Docker Compose: PostgreSQL, API and Streamlit services with health checks.
+- `requirements.txt` declares supported dependency ranges for development.
+- `requirements-lock.txt` records the resolved package versions used in the verified isolated environment; install it for repeatable local setup.
+- `.env.example` documents local configuration. It must never contain real credentials.
+- Health endpoint: `GET /health`.
+- Version endpoint: `GET /version`.
+- Docker Compose provides PostgreSQL, API and Streamlit services with health checks.
+
+The lock file pins package versions but does not include package hashes; it is a version lock, not a fully hash-verified supply-chain lock.
 
 ## Documentation index
 
@@ -149,7 +147,7 @@ A verified local run on 2026-12-15 passed 54 tests across database (8), extracti
 - [API reference](docs/api-reference.md)
 - [Data contract](docs/data-contract.md)
 - [Evaluation](docs/evaluation.md)
-- [V4 error analysis](docs/error-analysis.md)
+- [Error analysis](docs/error-analysis.md)
 - [Runbook](docs/runbook.md)
 - [Known limitations](docs/known-limitations.md)
 - [Submission checklist](docs/submission-checklist.md)
@@ -159,11 +157,11 @@ A verified local run on 2026-12-15 passed 54 tests across database (8), extracti
 ## Known limitations
 
 - All generated data and stress cases are synthetic.
-- Draft policy thresholds/grade limits are placeholders and must not be represented as a real employer's policy.
+- Draft policy thresholds and grade limits are placeholders and must not be represented as a real employer's policy.
 - One primary rule is returned according to precedence; other triggered findings may not become the primary outcome.
-- Extraction has known format limitations documented in docs/known-limitations.md.
-- The V4 stress labels need policy-owner review; see docs/error-analysis.md.
-- The dependency file is not yet a fully pinned lock file.
+- Extraction has known format limitations documented in [docs/known-limitations.md](docs/known-limitations.md).
+- The V4 stress labels need policy-owner review; see [docs/error-analysis.md](docs/error-analysis.md).
+- The official test predictions have been format-validated, but the hidden-test score is unknown.
 - No deployed URL is claimed.
 
 > All records are fictional. Never commit real employee, company, or bill data.
