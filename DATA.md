@@ -248,3 +248,10 @@ small. The index exists, but this query-plan capture does not demonstrate its
 use. The lower second-run time is an observed local timing, not evidence that
 ANALYZE or the index caused a performance improvement; cache state and other
 runtime effects can change single-run measurements.
+
+
+### Historical duplicate-lookup index query plan (2026-12-15)
+
+The duplicate-key lookup was tested against the 50,000-row claims_history table using the composite expression index idx_history_duplicate_lookup on (lower(vendor), bill_number, bill_date, amount).
+
+PostgreSQL selected an Index Scan using idx_history_duplicate_lookup. The observed execution time was 3.192 ms (planning time 12.586 ms), and the query returned zero rows. The index was therefore used successfully, but this particular historical lookup key had no matching row in claims_history. This is a single local query-plan observation, not a controlled performance comparison.
