@@ -21,6 +21,11 @@ Each item describes the code as it is in this repository. Numbers are as measure
   "not checkable" (`arithmetic_ok = None`).
 - The vendor is taken from a labelled line or a plain-text line among the first three; a bill
   starting with an address or slogan can give the wrong vendor.
+- The bill number is read only after `Bill`, `Invoice`, `Inv`, `Receipt` or `Booking` followed by
+  `No`, `Number`, `#` or `ID` (a PNR is not read as a bill number).
+  `Ticket No:` is not recognised: 4 of 51 test bills (all train tickets) got no bill number
+  with regex only (`make extraction`). Gemini filled them. This was found on the sealed test
+  bills and has deliberately not been patched, so the reported number stays honest.
 - Category is decided by counting keywords; a tie gives no category. A restaurant called
   "Hotel ..." can be read as a hotel if hotel words outnumber food words.
 

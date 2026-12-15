@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT))
 from app.extraction.regex_extractor import extract_regex
 from app.policy.loader import load_policy
 from app.extraction.confidence import bill_confidence, claim_confidence
-from eval import coverage, injection_eval, predict, retrieval_eval, run_eval
+from eval import coverage, extraction_eval, injection_eval, predict, retrieval_eval, run_eval
+from eval.member2_results import rank_metrics
 from eval.baselines import keyword_baseline, majority_baseline
 from eval.check_predictions import check
 from eval.data_io import load_claims, load_labels, sha256_file, write_predictions
@@ -229,6 +230,27 @@ class RetrievalEvalTests(unittest.TestCase):
             results = retrieval_eval.main()
         self.assertEqual(set(results), {"keyword", "bm25"})
         self.assertTrue(all(0 <= v <= 1 for pair in results.values() for v in pair))
+
+
+class ExtractionEvalTests(unittest.TestCase):
+    def test_field_matching(self):
+        from datetime import date
+        self.assertTrue(extraction_eval.field_correct(date(2026, 3, 11), "2026-03-11"))
+        self.assertTrue(extraction_eval.field_correct("Blue  Mango cafe", "Blue Mango Cafe"))
+        self.assertTrue(extraction_eval.field_correct(399, 399.0))
+        self.assertTrue(extraction_eval.field_correct(None, ["4521313", None]))
+        self.assertFalse(extraction_eval.field_correct(None, "TR-03"))
+        self.assertFalse(extraction_eval.field_correct(True, None))
+
+    def test_gold_rows_have_every_field(self):
+        for row in extraction_eval.load_gold():
+            self.assertIn(row["split"], ("dev", "test"))
+            self.assertTrue(set(extraction_eval.FIELDS) <= set(row), row["bill_id"])
+
+    def test_rank_metrics(self):
+        m = rank_metrics([1, 2, None, 4])
+        self.assertEqual((m["top1"], m["top3"]), (0.25, 0.5))
+        self.assertAlmostEqual(m["mrr"], (1 + 0.5 + 0.25) / 4)
 
 
 if __name__ == "__main__":

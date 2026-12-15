@@ -1,8 +1,7 @@
 # Evaluation
 
-Status: harness built and tested; **accuracy on development and test data not yet reported**
-(waiting for claims with bill text and labels, and for `app/engine.py`). Sections marked
-_pending_ are filled only from real runs.
+Status: measured on 2026-12-15 (dev 87 claims, sealed test 48 claims, engine from Member 3).
+Charts, tables and interpretation for the presentation: [results/member2/README.md](results/member2/README.md).
 
 ## Set-up
 
@@ -35,26 +34,35 @@ development labels) and a keyword baseline that reads words only (empty form fie
 
 ## Results on development data
 
-_pending: needs `data/dev_claims.jsonl`, `data/dev_labels.csv` and the engine._
+Decision, rule and joint accuracy are 1.000 on dev and on test, with and without the LLM.
+This is **by construction**: `scripts/generate_contract_data.py` writes a split only after the
+production extractor and engine agree with every reviewed label. It shows the pipeline is
+consistent, not that it generalises. Component metrics (extraction against hand-labelled fields,
+retrieval, citation, LLM reliability) are in [results/member2](results/member2/README.md).
 
 ## Confusion matrix and per-rule accuracy
 
-_pending._
+Owned by Member 3 (rule engine). All diagonal on both splits, for the reason above.
 
 ## Error analysis
 
-_pending: will list each error with the extracted facts from `predictions/dev_predictions.trace.jsonl`
-and its root cause (extraction, policy interpretation, engine, or label)._
+No decision errors (see above). Extraction errors (`make extraction`): regex missed the bill
+number on 4 of 51 test bills labelled `Ticket No:` (pattern gap, not patched); Gemini read all 4.
 
 ## Component results (measured)
 
-**Rule retrieval** (`make retrieval`, n = 24 hand-written queries, 2 per rule R1 to R12;
-written by the developer of the retrievers, so possibly optimistic):
+**Rule retrieval** (`make retrieval`, n = 30 hand-written queries, 2 per rule R1 to R15;
+written by the developer of the retrievers, so possibly optimistic. The R13 to R15 queries were
+added on 2026-12-15, before the retrievers were run on them):
 
-| Retriever | top-1 | top-3 |
-|---|---:|---:|
-| keyword overlap | 0.625 | 0.833 |
-| BM25 | 0.833 | 0.958 |
+| Retriever | top-1 | top-3 | MRR |
+|---|---:|---:|---:|
+| keyword overlap | 0.533 | 0.833 | 0.704 |
+| BM25 | 0.733 | 0.967 | 0.833 |
+
+On the 24 R1 to R12 queries alone the earlier run gave keyword 0.625 / 0.833 and BM25
+0.833 / 0.958. The policy rules have since changed (R13 to R15 active), so the two runs are not
+directly comparable.
 
 **Prompt-injection detector** (`make injection`, n = 24: 12 attacks, 12 normal texts; cases
 written before running the detector, not tuned on): precision 1.000, recall 0.667. Misses are
@@ -62,4 +70,5 @@ listed in [known-limitations.md](known-limitations.md).
 
 ## Test-set fingerprint
 
-_pending: SHA-256 of `data/test_labels.csv` once the labelled test split is final._
+SHA-256 of `data/test_labels.csv`: `8243a934be79470b76f48e72224de1edffc966c3f9805db87dbc0e20c5e150e6`
+(matches `data/test_labels.csv.sha256`; checked by `eval/member2_results.py` before reading the labels).
