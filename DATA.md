@@ -146,15 +146,18 @@ Only after review, run:
 python scripts/generate_contract_data.py --seal-test
 ```
 
-That writes `data/test_labels.csv.sha256`. The development split expands the original 20 reviewed fixtures. The test
-split uses a separate set of 39 newly authored claim scenarios in
+That writes `data/test_labels.csv.sha256`. The development split expands the 23 reviewed fixtures in
+`tests/fixtures/fixture_claims.jsonl`, with reviewed labels in
+`tests/fixtures/fixture_labels.csv`. The independent test split contains 48
+newly authored claim scenarios in
 `tests/fixtures/independent_test_claims.jsonl`, with expected labels in
 `tests/fixtures/independent_test_labels.csv` (three cases for each active rule
-R0-R12). The generator checks that the production engine agrees with the
-expected labels before writing either split. This is a stronger held-out
-scenario set than repeating the development fixtures, but it is still
-synthetic, small, and requires human review of the new cases and labels before
-the test fingerprint is sealed. It is not evidence of real-world performance.
+R0-R15). The generator checks that the production engine agrees with the
+reviewed labels before writing either split. The test scenarios use separate
+claim and employee IDs and are not cloned from development fixtures. They are
+still synthetic and small; the team must review the scenarios and expected
+labels before sealing the test fingerprint. They are not evidence of
+real-world performance.
 
 The existing 100-claim CSV dataset and PostgreSQL history remain unchanged.
 
