@@ -198,6 +198,31 @@ class RuleEngineTests(unittest.TestCase):
         self.assertFalse(res_diff.partial_approval)
         self.assertEqual(res_diff.primary_rule_no, "R0")
 
+    def test_early_morning_cab_business_reason_flows_into_rule_engine(self):
+        claim = {
+            "claim_id": "CAB-REASON-TEST",
+            "form": {
+                "employee_id": "EMP-CAB",
+                "grade": "G2",
+                "trip_purpose": "emergency client deployment",
+                "travel_start": "2026-05-11",
+                "travel_end": "2026-05-11",
+                "submitted_at": "2026-05-12",
+            },
+            "bills": [{
+                "bill_id": "CAB-REASON-B1",
+                "text": (
+                    "City Cabs\\nReceipt No: CAB-TEST-01\\nDate: 2026-05-11\\n"
+                    "Pickup time: 02:30 AM\\n"
+                    "Business reason: Emergency client production deployment\\n"
+                    "Ride fare Rs 650.00\\nTotal Amount Rs 650.00"
+                ),
+            }],
+        }
+        record = extract_regex(claim["bills"][0]["text"])
+        decision, rule_no, _ = decide(claim, [record])
+        self.assertEqual((decision, rule_no), ("approve", "R0"))
+
     def test_r4_cab_time_windows_and_airport_trips(self):
         daytime_cab = make_claim(
             bills=(
