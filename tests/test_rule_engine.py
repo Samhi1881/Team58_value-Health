@@ -455,6 +455,7 @@ class RuleEngineTests(unittest.TestCase):
                 make_bill(
                     amount=Decimal("500.00"),
                     raw_bill={"notes": "Food and beer"},
+                    itemised=False,
                 ),
             )
         )
