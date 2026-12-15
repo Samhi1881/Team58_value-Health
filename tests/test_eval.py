@@ -188,6 +188,13 @@ class ConfidenceTests(unittest.TestCase):
         meal = load_claims(CLAIMS)[0]["bills"][0]["text"]
         self.assertEqual(bill_confidence(extract_regex(meal)), (1.0, []))
 
+    def test_invalid_gstin_lowers_confidence(self):
+        meal = load_claims(CLAIMS)[0]["bills"][0]["text"]
+        invalid = meal.replace("29ABCDE1234F1Z5", "39ABCDE1234F1Z5")
+        score, why = bill_confidence(extract_regex(invalid))
+        self.assertEqual(score, 0.8)
+        self.assertIn("invalid GSTIN (tax identity needs verification)", why)
+
     def test_missing_bill_number_lowers_confidence(self):
         meal = load_claims(CLAIMS)[0]["bills"][0]["text"]
         without_number = meal.replace("Bill No: BM-1042\n", "")
