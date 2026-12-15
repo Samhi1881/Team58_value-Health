@@ -91,7 +91,7 @@ class DatabaseTests(unittest.TestCase):
             )
             generated = self.conn.execute(
                 "SELECT manager_note FROM bills WHERE bill_id = %s",
-                (row["bill_id"],),
+                (row[0],),
             ).fetchone()
             self.assertEqual(generated[0], note)
 
