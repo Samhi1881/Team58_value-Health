@@ -157,3 +157,48 @@ synthetic, small, and requires human review of the new cases and labels before
 the test fingerprint is sealed. It is not evidence of real-world performance.
 
 The existing 100-claim CSV dataset and PostgreSQL history remain unchanged.
+
+
+## Database index and test verification (2026-12-15)
+
+The following checks were run locally against the PostgreSQL 16 `valuehealth`
+database after loading the synthetic dataset.
+
+### Duplicate-bill index
+
+The `bills` table contains the unique index
+`uq_bills_duplicate_key` on
+`(lower(vendor), bill_number, bill_date, amount)`. A catalog check of
+`pg_index` returned `indisunique = true`, `indisvalid = true`, and
+`indisready = true`.
+
+An `EXPLAIN ANALYZE` lookup using all four key fields chose a sequential scan
+over the 97-row table, returning no matching row in 1.541 ms. This is the
+planner's choice for this small table; it does not indicate that the index is
+missing or invalid.
+
+### Daily meal-cap query plan
+
+The query filtering `category = 'meal'` and one `bill_date`, then grouping
+by `claim_id`, also chose a sequential scan. It returned no groups for the
+tested date. The observed execution time was 3.090 ms before refreshing table
+statistics and 0.562 ms after `ANALYZE bills;`. These are single local
+observations, not a controlled benchmark. The meal index
+`idx_bills_meal_employee_date` exists, but the planner did not select it for
+this 97-row test table and the specific query.
+
+### Database tests
+
+Command:
+
+```powershell
+python -m unittest tests.test_database -v
+```
+
+Result: all 8 database tests passed in 0.239 seconds. Coverage includes
+claim/employee and bill/claim relationships, daily meal-cap violation
+detection, duplicate bill rejection, history constraints, travel-date
+validation, and the generated `manager_note` column.
+
+These checks establish schema and test correctness for the current synthetic
+dataset. They do not establish production-scale index performance.
