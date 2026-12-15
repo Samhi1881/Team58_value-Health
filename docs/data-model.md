@@ -92,6 +92,26 @@ historical observations.
 
 For reproducible setup and test commands, see [runbook.md](runbook.md). Detailed dataset provenance and duplicate examples are in [../DATA.md](../DATA.md).
 
+## Partitioning rationale (design, not implemented)
+
+At the current size (50,000 history rows) partitioning is not used: the B-tree indexes above
+already turn the main lookups into index scans (see the query plans), and partitions would add
+planning and maintenance cost for no gain. At about 50 million rows the design would be:
+
+- **Table:** `claims_history`, declaratively range-partitioned by `bill_date`, one partition per
+  month, with a default partition for out-of-range dates. Each partition keeps the same two
+  indexes, `(employee_id, bill_date)` and `(LOWER(vendor), bill_number, bill_date, amount)`.
+- **Faster:** the queries the system runs always carry a date. The cross-claim meal total
+  (employee and day) and the duplicate check (vendor, bill number, date, amount) prune to one
+  partition, so each touches one small index instead of one large one. Archiving old years
+  becomes `DETACH PARTITION` instead of a large `DELETE` and vacuum.
+- **Slower:** queries without a date filter, such as "all claims by one employee ever" or a
+  duplicate search on bill number alone, must scan every partition's index. A unique constraint
+  on a partitioned table must include the partition key; the duplicate key already contains
+  `bill_date`, so duplicate blocking would still work if the history index were made unique.
+- **Rejected alternative:** hash partitioning by `employee_id` would keep each employee's rows
+  together, but it cannot prune by date and makes archiving by age impossible.
+
 ## Limitations and next work
 
 The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The kickoff data-layer change is implemented as the generated `bills.manager_note` projection; its correctness is covered by the database integration test.

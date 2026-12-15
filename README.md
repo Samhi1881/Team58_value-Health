@@ -152,6 +152,16 @@ python -m eval.check_predictions --claims data/test_claims.jsonl --pred predicti
 logs every run. Extraction was not patched after its test-set errors were seen. The ST-043
 extraction fix was made after the stress set had been run, so that set is not fully unseen.
 
+**Score the sealed test set (judges start here).** This scores the committed
+`predictions/test_predictions.csv` against the regenerated sealed labels, next to the majority and
+keyword baselines. It aborts if the labels differ from the committed SHA-256 fingerprint.
+
+```bash
+python scripts/generate_contract_data.py          # recreates data/test_labels.csv (seeded, deterministic)
+python -m eval.run_eval --split test --final      # system 1.000 vs keyword 0.312 vs majority 0.500 decision accuracy
+python -m eval.run_eval --split dev               # development split, same baselines
+```
+
 **Reproduce the Member 2 results** (`pip install -r requirements-results.txt` for the charts):
 
 ```bash
@@ -166,6 +176,10 @@ Full method and numbers: [docs/evaluation.md](docs/evaluation.md) · [error anal
 
 PostgreSQL provides relational integrity, transactional writes, duplicate prevention, cross-claim
 aggregation, JSONB bill payloads and query-plan inspection.
+
+Partitioning is not used at 50,000 rows; the design for 50 million rows (monthly range partitions
+on `bill_date`, and which queries it speeds up or slows down) is in
+[docs/data-model.md](docs/data-model.md#partitioning-rationale-design-not-implemented).
 
 - `sql/schema.sql`: `employees`, `claims`, `bills`, `policy_rules`, `decisions`, `audit_log`, `claims_history`.
 - `sql/indexes.sql`: employee/date, meal, duplicate-key and history indexes; `sql/migrations/` holds additive migrations.
