@@ -138,7 +138,7 @@ python scripts/generate_contract_data.py
 
 This writes `data/dev_claims.jsonl`, `data/dev_labels.csv`,
 `data/test_claims.jsonl`, and `data/test_labels.csv`. The generator checks
-active-rule coverage (at least three examples per R0-R12), unique IDs, and zero
+active-rule coverage (at least three examples per R0-R15), unique IDs, and zero
 employee overlap. Review the generated labels before sealing the test labels.
 Only after review, run:
 
