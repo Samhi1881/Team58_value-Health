@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_CLAIMS = ROOT / "tests" / "fixtures" / "fixture_claims.jsonl"
+FIXTURE_LABELS = ROOT / "tests" / "fixtures" / "fixture_labels.csv"
 OUT = ROOT / "data"
 # Running a script by path puts scripts/ on sys.path; add the repository root
 # so imports such as `from app.engine import decide` work in PowerShell.
@@ -47,6 +48,30 @@ def read_fixtures() -> list[dict]:
     if not claims:
         raise ValueError(f"No fixture claims found in {FIXTURE_CLAIMS}")
     return claims
+
+
+def validate_fixture_labels(fixtures: list[dict]) -> None:
+    """Confirm the production engine still agrees with the team's reviewed labels."""
+    with FIXTURE_LABELS.open(encoding="utf-8-sig", newline="") as handle:
+        expected = {
+            row["claim_id"]: (row["decision"], row["rule_no"])
+            for row in csv.DictReader(handle)
+        }
+
+    actual_ids = {claim["claim_id"] for claim in fixtures}
+    if actual_ids != set(expected):
+        raise RuntimeError("Fixture claims and reviewed fixture labels have different claim IDs")
+
+    mismatches = []
+    for claim in fixtures:
+        decision, rule_no, _detail = label_claim(claim)
+        expected_label = expected[claim["claim_id"]]
+        if (decision, rule_no) != expected_label:
+            mismatches.append(
+                f"{claim['claim_id']}: reviewed={expected_label}, engine={(decision, rule_no)}"
+            )
+    if mismatches:
+        raise RuntimeError("Engine does not match reviewed fixtures:\\n" + "\\n".join(mismatches))
 
 
 def make_claim(source: dict, split: str, sequence: int, variant: str) -> dict:
@@ -161,6 +186,8 @@ def main() -> int:
         return 1
 
     fixtures = read_fixtures()
+    validate_fixture_labels(fixtures)
+    print(f"Reviewed fixture labels verified: {len(fixtures)}")
     all_counts = {}
     all_claim_ids = {}
     all_employees = {}
@@ -198,6 +225,7 @@ def main() -> int:
             f"{rule}={all_counts[split][rule]}" for rule in sorted(ACTIVE_RULES)
         ))
     print("Employee overlap: 0")
+    print("Note: dev/test are fixture expansions, not independent held-out examples.")
     print(f"Files: {OUT / 'dev_claims.jsonl'}, {OUT / 'dev_labels.csv'}")
     print(f"       {OUT / 'test_claims.jsonl'}, {OUT / 'test_labels.csv'}")
 
