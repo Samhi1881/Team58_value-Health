@@ -53,7 +53,9 @@ def validate_review(path):
         stamp = (row.get("reviewed_at") or "").strip()
         if stamp:
             try:
-                datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                parsed_stamp = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                if parsed_stamp.tzinfo is None or parsed_stamp.utcoffset() is None:
+                    raise ValueError("timezone offset is required")
             except ValueError:
                 problems.append(f"{case_id}: reviewed_at must be ISO-8601")
     if len(rows) != len(EXPECTED_CASES):
