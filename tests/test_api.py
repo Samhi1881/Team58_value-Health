@@ -64,6 +64,12 @@ class ApiIntegrationTests(unittest.TestCase):
     def _uid(self, prefix: str) -> str:
         return f"{prefix}-{uuid.uuid4().hex[:8].upper()}"
 
+    def test_version_endpoint(self):
+        response = self.client.get("/version")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["version"], app.version)
+        self.assertIn("ValueHealth", response.json()["name"])
+
     def test_health_and_rules_endpoints(self):
         health = self.client.get("/health")
         self.assertEqual(health.status_code, 200)
