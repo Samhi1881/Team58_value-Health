@@ -11,6 +11,7 @@ from typing import Any, Literal
 from app.extraction.regex_extractor import GSTIN_RE, PROHIBITED_RE
 from app.extraction.schema import BillRecord
 from app.policy.loader import Policy, load_policy
+from app.rag.reason import template_reason
 
 DecisionOutcome = Literal["approve", "reject", "needs_more_info"]
 FindingStatus = Literal["pass", "approve_partial", "reject", "needs_more_info", "skipped"]
@@ -142,6 +143,18 @@ class RuleFinding:
 
 
 @dataclass(frozen=True)
+class BillReimbursement:
+    """Reimbursement breakdown for a single bill after partial-approval rules."""
+
+    bill_id: str
+    category: str | None
+    claimed_amount: Decimal
+    payable_amount: Decimal
+    deducted_amount: Decimal
+    adjustments: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class EvaluationResult:
     """Complete claim decision and audit-ready evaluation breakdown."""
 
@@ -155,6 +168,10 @@ class EvaluationResult:
     findings: tuple[RuleFinding, ...]
     daily_meal_totals: dict[str, str]
     duplicate_matches: tuple[DuplicateMatch, ...]
+    claimed_amount: Decimal = Decimal("0.00")
+    reimbursable_amount: Decimal = Decimal("0.00")
+    non_reimbursable_amount: Decimal = Decimal("0.00")
+    bill_reimbursements: tuple[BillReimbursement, ...] = ()
 
 
 def _to_decimal(value: Any) -> Decimal | None:
@@ -1219,7 +1236,12 @@ def _evaluate_r11(claim: ClaimData, policy: Policy, context: RuleContext) -> Rul
                 f"payable INR {first['allowed_amount']}"
             ),
             bill_ids=tuple(p["bill_id"] for p in partial_excluded),
-            evidence={"partial_excluded": partial_excluded},
+            evidence={
+                "partial_excluded": partial_excluded,
+                "per_bill_prohibited": {
+                    p["bill_id"]: p["prohibited_amount"] for p in partial_excluded
+                },
+            },
         )
     return RuleFinding(
         rule_no="R11",
@@ -1325,6 +1347,117 @@ def bill_record_to_bill_data(bill_id: str, record: BillRecord) -> BillData:
     )
 
 
+def _compute_reimbursement(
+    claim: ClaimData,
+    decision: DecisionOutcome,
+    primary_rule_no: str,
+    findings: list[RuleFinding],
+    policy: Policy,
+    context: RuleContext,
+) -> tuple[Decimal, Decimal, Decimal, tuple[BillReimbursement, ...]]:
+    """Compute claimed, reimbursable, and deducted amounts per bill and for the claim."""
+    findings_by_rule = {f.rule_no: f for f in findings}
+    r6_adjustments: dict[str, dict[str, Any]] = {}
+    if "R6" in findings_by_rule:
+        for entry in findings_by_rule["R6"].evidence.get("partial_adjustments", []):
+            r6_adjustments[entry["bill_id"]] = entry
+
+    r11_prohibited: dict[str, Decimal] = {}
+    if "R11" in findings_by_rule:
+        for bid, amt_str in findings_by_rule["R11"].evidence.get(
+            "per_bill_prohibited", {}
+        ).items():
+            r11_prohibited[bid] = _quantize_money(Decimal(str(amt_str)))
+
+    meal_cap = Decimal(str(policy.params["meal_daily_cap"]))
+    r3_active = _is_active("R3", policy, context)
+    r6_active = _is_active("R6", policy, context)
+    r11_active = _is_active("R11", policy, context)
+    remaining_meal_cap: dict[date, Decimal] = {}
+
+    bill_items: list[BillReimbursement] = []
+    claimed_total = Decimal("0.00")
+    payable_total = Decimal("0.00")
+
+    for bill in claim.bills:
+        claimed = (
+            _quantize_money(bill.amount)
+            if bill.amount is not None and bill.amount > 0
+            else Decimal("0.00")
+        )
+        claimed_total += claimed
+
+        if decision != "approve":
+            bill_items.append(
+                BillReimbursement(
+                    bill_id=bill.bill_id,
+                    category=bill.category,
+                    claimed_amount=claimed,
+                    payable_amount=Decimal("0.00"),
+                    deducted_amount=claimed,
+                    adjustments=(f"claim {decision} under {primary_rule_no}",),
+                )
+            )
+            continue
+
+        payable = claimed
+        adjustments: list[str] = []
+
+        if r6_active and bill.bill_id in r6_adjustments:
+            entry = r6_adjustments[bill.bill_id]
+            payable = _quantize_money(Decimal(str(entry["payable_amount"])))
+            adjustments.append(
+                f"R6 train class {entry['travelled_class']} share for {entry['grade']}"
+            )
+
+        if r11_active and bill.bill_id in r11_prohibited:
+            prohibited_amt = r11_prohibited[bill.bill_id]
+            if prohibited_amt > 0:
+                payable = max(Decimal("0.00"), _quantize_money(payable - prohibited_amt))
+                adjustments.append(f"R11 excluded prohibited INR {prohibited_amt:.2f}")
+
+        if (
+            r3_active
+            and (bill.category or "").strip().lower() == "meal"
+            and bill.bill_date is not None
+        ):
+            if bill.bill_date not in remaining_meal_cap:
+                prior = context.existing_meal_totals_by_date.get(
+                    bill.bill_date, Decimal("0.00")
+                )
+                remaining_meal_cap[bill.bill_date] = max(
+                    Decimal("0.00"), _quantize_money(meal_cap - prior)
+                )
+            avail = remaining_meal_cap[bill.bill_date]
+            if payable > avail:
+                adjustments.append(
+                    f"R3 daily meal cap INR {int(meal_cap)} ({bill.bill_date.isoformat()})"
+                )
+                payable = avail
+            remaining_meal_cap[bill.bill_date] = max(
+                Decimal("0.00"), _quantize_money(avail - payable)
+            )
+
+        payable = _quantize_money(payable)
+        deducted = _quantize_money(claimed - payable)
+        payable_total += payable
+        bill_items.append(
+            BillReimbursement(
+                bill_id=bill.bill_id,
+                category=bill.category,
+                claimed_amount=claimed,
+                payable_amount=payable,
+                deducted_amount=deducted,
+                adjustments=tuple(adjustments),
+            )
+        )
+
+    claimed_total = _quantize_money(claimed_total)
+    payable_total = _quantize_money(payable_total)
+    deducted_total = _quantize_money(claimed_total - payable_total)
+    return claimed_total, payable_total, deducted_total, tuple(bill_items)
+
+
 def evaluate_claim(claim: ClaimData, context: RuleContext | None = None) -> EvaluationResult:
     """Evaluate a claim against active rules in rules.yaml precedence order."""
     ctx = context or RuleContext()
@@ -1379,27 +1512,19 @@ def evaluate_claim(claim: ClaimData, context: RuleContext | None = None) -> Eval
         if primary.status == "approve_partial":
             decision: DecisionOutcome = "approve"
             partial_approval = True
-            prefix = f"Approved in part under {primary_rule_no}"
         elif primary.status == "reject":
             decision = "reject"
             partial_approval = False
-            prefix = f"Rejected under {primary_rule_no}"
         else:
             decision = "needs_more_info"
             partial_approval = False
-            prefix = f"More information needed under {primary_rule_no}"
-
-        if len(triggered) == 1:
-            reason = f"{prefix}: {detail}."
-        else:
-            other_rules = ", ".join(v.rule_no for v in triggered[1:])
-            reason = f"{prefix}: {detail}. (Additional checks triggered: {other_rules})"
+        reason = template_reason(decision, policy.rule(primary_rule_no), detail)
     else:
         decision = "approve"
         primary_rule_no = "R0"
         partial_approval = False
         detail = ""
-        reason = "Approved (R0): no policy rule was violated."
+        reason = template_reason(decision, policy.rule("R0"), detail)
         findings.append(
             RuleFinding(
                 rule_no="R0",
@@ -1408,6 +1533,10 @@ def evaluate_claim(claim: ClaimData, context: RuleContext | None = None) -> Eval
                 message=reason,
             )
         )
+
+    claimed_amt, payable_amt, deducted_amt, bill_reimb = _compute_reimbursement(
+        claim, decision, primary_rule_no, findings, policy, ctx
+    )
 
     return EvaluationResult(
         claim_id=claim.claim_id,
@@ -1420,4 +1549,8 @@ def evaluate_claim(claim: ClaimData, context: RuleContext | None = None) -> Eval
         findings=tuple(findings),
         daily_meal_totals=daily_meal_totals,
         duplicate_matches=all_duplicates,
+        claimed_amount=claimed_amt,
+        reimbursable_amount=payable_amt,
+        non_reimbursable_amount=deducted_amt,
+        bill_reimbursements=bill_reimb,
     )

@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -14,6 +15,7 @@ if str(ROOT) not in sys.path:
 from app.engine import decide
 from app.extraction.regex_extractor import extract_regex
 from app.policy.loader import load_policy
+from app.rag.reason import PARTIAL_PREFIX, PREFIX
 from app.rule_engine import (
     BillData,
     ClaimData,
@@ -562,6 +564,345 @@ class RuleEngineTests(unittest.TestCase):
         )
         self.assertEqual(res_r14.decision, "needs_more_info")
         self.assertEqual(res_r14.primary_rule_no, "R14")
+
+    def test_engine_decide_scores_100_percent_on_independent_test_fixtures(self):
+        claims = load_claims(
+            ROOT / "tests" / "fixtures" / "independent_test_claims.jsonl"
+        )
+        labels = load_labels(
+            ROOT / "tests" / "fixtures" / "independent_test_labels.csv"
+        )
+        self.assertEqual(len(claims), 48)
+        for claim in claims:
+            cid = claim["claim_id"]
+            bills = [extract_regex(b.get("text") or "") for b in claim.get("bills") or []]
+            decision, rule_no, detail = decide(claim, bills)
+            self.assertEqual(
+                (decision, rule_no),
+                labels[cid],
+                f"{cid}: got {(decision, rule_no, detail)}, expected {labels[cid]}",
+            )
+
+    def test_r13_r14_r15_individual_rules(self):
+        # R13: weekend bill needs manager note (2026-12-05 is Saturday)
+        weekend_no_note = make_claim(
+            travel_start=date(2026, 12, 4),
+            travel_end=date(2026, 12, 7),
+            bills=(make_bill(bill_date=date(2026, 12, 5), amount=Decimal("300.00")),),
+        )
+        res_r13 = evaluate_claim(weekend_no_note)
+        self.assertEqual((res_r13.decision, res_r13.primary_rule_no), ("needs_more_info", "R13"))
+
+        weekend_with_note = make_claim(
+            travel_start=date(2026, 12, 4),
+            travel_end=date(2026, 12, 7),
+            bills=(
+                make_bill(
+                    bill_date=date(2026, 12, 5),
+                    amount=Decimal("300.00"),
+                    raw_bill={"manager_note": "Weekend client deployment"},
+                ),
+            ),
+        )
+        self.assertEqual((evaluate_claim(weekend_with_note).decision, evaluate_claim(weekend_with_note).primary_rule_no), ("approve", "R0"))
+
+        # R14: meal > 400 must be itemised; <= 400 need not be itemised
+        meal_over_400 = make_claim(
+            bills=(make_bill(amount=Decimal("450.00"), itemised=False),)
+        )
+        res_r14 = evaluate_claim(meal_over_400)
+        self.assertEqual((res_r14.decision, res_r14.primary_rule_no), ("needs_more_info", "R14"))
+
+        meal_at_400 = make_claim(
+            bills=(make_bill(amount=Decimal("400.00"), itemised=False),)
+        )
+        self.assertEqual(evaluate_claim(meal_at_400).primary_rule_no, "R0")
+
+        # R15: hotel > 5 nights needs prior approval (use G4 so R12 limit 20000 is not hit)
+        long_hotel_no_ref = make_claim(
+            grade="G4",
+            travel_start=date(2026, 12, 1),
+            travel_end=date(2026, 12, 10),
+            submitted_at=date(2026, 12, 12),
+            bills=(
+                make_bill(
+                    category="hotel",
+                    vendor="Cedar Stay",
+                    bill_date=date(2026, 12, 2),
+                    amount=Decimal("12000.00"),  # 2000/night for 6 nights (< 4000 R5)
+                    nights=6,
+                ),
+            ),
+        )
+        res_r15 = evaluate_claim(long_hotel_no_ref)
+        self.assertEqual((res_r15.decision, res_r15.primary_rule_no), ("needs_more_info", "R15"))
+
+        long_hotel_with_ref = make_claim(
+            grade="G4",
+            travel_start=date(2026, 12, 1),
+            travel_end=date(2026, 12, 10),
+            submitted_at=date(2026, 12, 12),
+            bills=(
+                make_bill(
+                    category="hotel",
+                    vendor="Cedar Stay",
+                    bill_date=date(2026, 12, 2),
+                    amount=Decimal("12000.00"),
+                    nights=6,
+                    approval_ref="APR-LONG-1",
+                ),
+            ),
+        )
+        self.assertEqual(evaluate_claim(long_hotel_with_ref).primary_rule_no, "R0")
+
+    def test_rule_combinations_and_full_precedence_chain(self):
+        # 1. R1 + R2 + R8 -> R1 wins first, all captured (3 x 200 = 600 <= 800 so R3 stays off)
+        c1 = make_claim(
+            trip_purpose="",
+            bills=(
+                make_bill(bill_id="B1", vendor="", bill_number="D1", amount=Decimal("200.00")),
+                make_bill(bill_id="B2", vendor="Cafe", bill_number="D2", amount=Decimal("200.00")),
+                make_bill(bill_id="B3", vendor="Cafe", bill_number="D2", amount=Decimal("200.00")),
+            ),
+        )
+        r1 = evaluate_claim(c1)
+        self.assertEqual((r1.decision, r1.primary_rule_no), ("needs_more_info", "R1"))
+        self.assertEqual({v.rule_no for v in r1.violations}, {"R1", "R2", "R8"})
+
+        # 2. R2 + R8 -> R2 wins
+        c2 = make_claim(
+            bills=(
+                make_bill(bill_id="B1", gst_number="39ABCDE1234F1Z5", bill_number="D1", amount=Decimal("200.00")),
+                make_bill(bill_id="B2", gst_number="29ABCDE1234F1Z5", bill_number="D2", amount=Decimal("200.00")),
+                make_bill(bill_id="B3", gst_number="29ABCDE1234F1Z5", bill_number="D2", amount=Decimal("200.00")),
+            )
+        )
+        r2 = evaluate_claim(c2)
+        self.assertEqual((r2.decision, r2.primary_rule_no), ("needs_more_info", "R2"))
+        self.assertEqual({v.rule_no for v in r2.violations}, {"R2", "R8"})
+
+        # 3. R8 + R9 + R7 + R10 -> R8 wins
+        c3 = make_claim(
+            travel_start=date(2026, 10, 1),
+            travel_end=date(2026, 10, 2),
+            submitted_at=date(2026, 11, 15),
+            bills=(
+                make_bill(bill_id="B1", bill_date=date(2026, 10, 5), amount=Decimal("300.00"), arithmetic_ok=False),
+                make_bill(bill_id="B2", bill_date=date(2026, 10, 5), amount=Decimal("300.00"), arithmetic_ok=False),
+            ),
+        )
+        r3 = evaluate_claim(c3)
+        self.assertEqual((r3.decision, r3.primary_rule_no), ("reject", "R8"))
+        self.assertEqual({v.rule_no for v in r3.violations}, {"R8", "R9", "R7", "R10"})
+
+        # 4. R9 (needs_more_info) precedes R7 and R4 (reject) in rules.yaml
+        c4 = make_claim(
+            travel_start=date(2026, 12, 1),
+            travel_end=date(2026, 12, 2),
+            bills=(
+                make_bill(
+                    category="cab",
+                    vendor="Metro Cabs",
+                    bill_date=date(2026, 12, 4),
+                    amount=Decimal("400.00"),
+                    raw_bill={"trip_time": "14:00"},
+                    arithmetic_ok=False,
+                ),
+            ),
+        )
+        r4 = evaluate_claim(c4)
+        self.assertEqual((r4.decision, r4.primary_rule_no), ("needs_more_info", "R9"))
+        self.assertEqual({v.rule_no for v in r4.violations}, {"R9", "R7", "R4"})
+
+        # 5. R5 + R12 + R13 + R15 -> R5 wins (2026-12-05 is Saturday)
+        c5 = make_claim(
+            grade="G1",
+            travel_start=date(2026, 12, 5),
+            travel_end=date(2026, 12, 12),
+            submitted_at=date(2026, 12, 15),
+            bills=(
+                make_bill(
+                    category="hotel",
+                    vendor="Cedar Stay",
+                    bill_date=date(2026, 12, 5),
+                    amount=Decimal("25200.00"),  # 4200/night > 4000 (R5), > 5000 (R12), Sat (R13), 6 nights (R15)
+                    nights=6,
+                ),
+            ),
+        )
+        r5 = evaluate_claim(c5)
+        self.assertEqual((r5.decision, r5.primary_rule_no), ("needs_more_info", "R5"))
+        self.assertEqual({v.rule_no for v in r5.violations}, {"R5", "R12", "R13", "R15"})
+
+        # 6. R6 + R11 + R14 + R3 -> R6 wins over R11/R14/R3
+        c6 = make_claim(
+            grade="G1",
+            bills=(
+                make_bill(
+                    bill_id="TRN1",
+                    category="train",
+                    vendor="Rapid Rail",
+                    bill_number="T1",
+                    amount=Decimal("2000.00"),
+                    train_class="2A",
+                    distance_km=420,
+                ),
+                make_bill(
+                    bill_id="ML1",
+                    category="meal",
+                    vendor="Olive Kitchen",
+                    bill_number="M1",
+                    amount=Decimal("900.00"),
+                    itemised=False,
+                    has_prohibited_item=True,
+                ),
+            ),
+        )
+        r6 = evaluate_claim(c6)
+        self.assertEqual((r6.decision, r6.primary_rule_no), ("approve", "R6"))
+        self.assertTrue(r6.partial_approval)
+        self.assertEqual({v.rule_no for v in r6.violations}, {"R6", "R11", "R14", "R3"})
+
+    def test_reimbursement_calculations_single_and_combined_partial_approvals(self):
+        # 1. Full approval (R0)
+        full = evaluate_claim(make_claim(bills=(make_bill(amount=Decimal("350.00")),)))
+        self.assertEqual(full.claimed_amount, Decimal("350.00"))
+        self.assertEqual(full.reimbursable_amount, Decimal("350.00"))
+        self.assertEqual(full.non_reimbursable_amount, Decimal("0.00"))
+
+        # 2. Rejected or needs_more_info claims reimburse 0.00
+        rej = evaluate_claim(
+            make_claim(bills=(make_bill(bill_date=date(2026, 12, 10), amount=Decimal("350.00")),))
+        )
+        self.assertEqual(rej.decision, "reject")
+        self.assertEqual(rej.reimbursable_amount, Decimal("0.00"))
+        self.assertEqual(rej.non_reimbursable_amount, Decimal("350.00"))
+
+        # 3. R3 single-claim multi-bill meal cap (500 + 450 = 950 -> 800 payable)
+        r3_single = evaluate_claim(
+            make_claim(
+                bills=(
+                    make_bill(bill_id="M1", bill_number="M1", amount=Decimal("500.00")),
+                    make_bill(bill_id="M2", bill_number="M2", amount=Decimal("450.00")),
+                )
+            )
+        )
+        self.assertEqual(r3_single.claimed_amount, Decimal("950.00"))
+        self.assertEqual(r3_single.reimbursable_amount, Decimal("800.00"))
+        self.assertEqual(r3_single.non_reimbursable_amount, Decimal("150.00"))
+        self.assertEqual(r3_single.bill_reimbursements[0].payable_amount, Decimal("500.00"))
+        self.assertEqual(r3_single.bill_reimbursements[1].payable_amount, Decimal("300.00"))
+
+        # 4. R3 cross-claim cap when prior meals already hit 900 (> 800)
+        r3_zero = evaluate_claim(
+            make_claim(bills=(make_bill(amount=Decimal("250.00")),)),
+            RuleContext(existing_meal_totals_by_date={date(2026, 12, 2): Decimal("900.00")}),
+        )
+        self.assertEqual(r3_zero.decision, "approve")
+        self.assertTrue(r3_zero.partial_approval)
+        self.assertEqual(r3_zero.reimbursable_amount, Decimal("0.00"))
+        self.assertEqual(r3_zero.non_reimbursable_amount, Decimal("250.00"))
+
+        # 5. R6 distance cap (G1 in 1A, ticket 10000, 400 km -> max cap 1500.00)
+        # Use G2 (limit 8000) vs G3 (limit 12000 -> G3 allowed 2A=3.8, 1A=6.3 -> 10000*3.8/6.3=6031.75, cap 1500)
+        r6_cap = evaluate_claim(
+            make_claim(
+                grade="G3",
+                bills=(
+                    make_bill(
+                        category="train",
+                        vendor="Rapid Rail",
+                        amount=Decimal("10000.00"),
+                        train_class="1A",
+                        distance_km=400,
+                    ),
+                ),
+            )
+        )
+        self.assertEqual((r6_cap.decision, r6_cap.primary_rule_no), ("approve", "R6"))
+        self.assertEqual(r6_cap.reimbursable_amount, Decimal("1500.00"))
+        self.assertEqual(r6_cap.non_reimbursable_amount, Decimal("8500.00"))
+
+        # 6. Combined R6 + R11 + R3 partial approvals in one claim
+        # Train G1 in 2A, 420 km, 2000 -> 1368.42
+        # Meal 1 itemised: 500.00 with 100.00 wine -> 400.00 allowed
+        # Meal 2 same day: 450.00 -> daily cap 800 -> remaining 400.00 payable
+        # Total claimed: 2950.00; Total reimbursable: 1368.42 + 400.00 + 400.00 = 2168.42
+        combined = evaluate_claim(
+            make_claim(
+                grade="G1",
+                bills=(
+                    make_bill(
+                        bill_id="TRN",
+                        category="train",
+                        vendor="Rapid Rail",
+                        bill_number="TRN-1",
+                        amount=Decimal("2000.00"),
+                        train_class="2A",
+                        distance_km=420,
+                    ),
+                    make_bill(
+                        bill_id="ML1",
+                        category="meal",
+                        vendor="Olive Kitchen",
+                        bill_number="ML-1",
+                        amount=Decimal("500.00"),
+                        raw_bill={
+                            "line_items": [
+                                {"description": "Thali", "amount": 400},
+                                {"description": "Wine", "amount": 100},
+                            ]
+                        },
+                        itemised=True,
+                    ),
+                    make_bill(
+                        bill_id="ML2",
+                        category="meal",
+                        vendor="Blue Mango Cafe",
+                        bill_number="ML-2",
+                        amount=Decimal("450.00"),
+                        itemised=True,
+                    ),
+                ),
+            )
+        )
+        self.assertEqual((combined.decision, combined.primary_rule_no), ("approve", "R6"))
+        self.assertTrue(combined.partial_approval)
+        self.assertEqual(combined.claimed_amount, Decimal("2950.00"))
+        self.assertEqual(combined.reimbursable_amount, Decimal("2168.42"))
+        self.assertEqual(combined.non_reimbursable_amount, Decimal("781.58"))
+
+    def test_explanations_cite_single_rule_and_match_decision_prefix(self):
+        policy = load_policy()
+        cases = [
+            make_claim(bills=(make_bill(amount=Decimal("300.00")),)),  # R0
+            make_claim(trip_purpose=""),  # R1
+            make_claim(bills=()),  # R2
+            make_claim(bills=(make_bill(bill_id="A", bill_number="A", amount=Decimal("450.00")), make_bill(bill_id="B", bill_number="B", amount=Decimal("450.00")))),  # R3
+            make_claim(bills=(make_bill(category="cab", vendor="Metro Cabs", raw_bill={"trip_time": "14:00"}),)),  # R4
+            make_claim(grade="G4", bills=(make_bill(category="hotel", vendor="Cedar Stay", amount=Decimal("4500.00")),)),  # R5
+            make_claim(grade="G1", bills=(make_bill(category="train", vendor="Rapid Rail", amount=Decimal("2000.00"), train_class="2A", distance_km=420),)),  # R6
+            make_claim(bills=(make_bill(bill_date=date(2026, 12, 10)),)),  # R7
+            make_claim(bills=(make_bill(bill_id="A"), make_bill(bill_id="B"))),  # R8
+            make_claim(bills=(make_bill(arithmetic_ok=False),)),  # R9
+            make_claim(submitted_at=date(2027, 2, 1)),  # R10
+            make_claim(bills=(make_bill(amount=Decimal("500.00"), itemised=True, has_prohibited_item=True, prohibited_amount=Decimal("100.00")),)),  # R11
+            make_claim(grade="G1", bills=(make_bill(category="train", vendor="Rapid Rail", amount=Decimal("5500.00"), train_class="3A"),)),  # R12
+            make_claim(travel_start=date(2026, 12, 5), travel_end=date(2026, 12, 6), bills=(make_bill(bill_date=date(2026, 12, 5), amount=Decimal("300.00")),)),  # R13
+            make_claim(bills=(make_bill(amount=Decimal("500.00"), itemised=False),)),  # R14
+            make_claim(grade="G4", travel_start=date(2026, 12, 1), travel_end=date(2026, 12, 10), submitted_at=date(2026, 12, 12), bills=(make_bill(category="hotel", vendor="Cedar Stay", bill_date=date(2026, 12, 2), amount=Decimal("12000.00"), nights=6),)),  # R15
+        ]
+        seen_rules = set()
+        for c in cases:
+            res = evaluate_claim(c)
+            seen_rules.add(res.primary_rule_no)
+            self.assertNotIn("\n", res.reason)
+            cited = set(re.findall(r"\bR\d+\b", res.reason))
+            self.assertEqual(cited, {res.primary_rule_no}, f"{res.primary_rule_no}: {res.reason}")
+            rule_obj = policy.rule(res.primary_rule_no)
+            expected_prefix = PARTIAL_PREFIX if res.decision == "approve" and rule_obj.partial else PREFIX[res.decision]
+            self.assertTrue(res.reason.startswith(expected_prefix), res.reason)
+        self.assertEqual(seen_rules, {f"R{i}" for i in range(16)})
 
 
 if __name__ == "__main__":

@@ -72,6 +72,14 @@ To start only the database (Member 1 workflow):
 docker compose up -d db
 ```
 
+## Results & Benchmarks
+
+See [docs/results/member3/README.md](results/member3/README.md) for Member 3's decision distribution, confusion matrix, rule-wise accuracy (`R0`–`R15`), and live FastAPI + PostgreSQL 16 endpoint latency/throughput charts, generated via:
+
+```bash
+python -m eval.member3_results
+```
+
 ## Automated Testing
 
 Run all unit, rule engine, policy, extraction, RAG, evaluation, database, and FastAPI integration tests:

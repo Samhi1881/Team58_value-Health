@@ -1,0 +1,1110 @@
+{
+  "test_labels_sha256": "8243a934be79470b76f48e72224de1edffc966c3f9805db87dbc0e20c5e150e6",
+  "decision_distribution": {
+    "dev": {
+      "n": 87,
+      "counts": {
+        "approve": 21,
+        "reject": 12,
+        "needs_more_info": 54
+      },
+      "approve_full": 12,
+      "approve_partial": 9
+    },
+    "test": {
+      "n": 48,
+      "counts": {
+        "approve": 12,
+        "reject": 12,
+        "needs_more_info": 24
+      },
+      "approve_full": 3,
+      "approve_partial": 9
+    }
+  },
+  "seed_db_distribution": {
+    "n": 100,
+    "counts": {
+      "approve": 15,
+      "reject": 0,
+      "needs_more_info": 85
+    },
+    "approve_full": 15,
+    "approve_partial": 0,
+    "by_rule": {
+      "R0": 15,
+      "R2": 3,
+      "R4": 31,
+      "R5": 6,
+      "R6": 15,
+      "R13": 14,
+      "R14": 16
+    }
+  },
+  "evaluation": {
+    "engine": {
+      "dev": {
+        "n": 87,
+        "decision_accuracy": 1.0,
+        "rule_accuracy": 1.0,
+        "joint_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "confusion": {
+          "approve": {
+            "approve": 21
+          },
+          "reject": {
+            "reject": 12
+          },
+          "needs_more_info": {
+            "needs_more_info": 54
+          }
+        },
+        "per_rule": {
+          "R0": [
+            12,
+            12
+          ],
+          "R1": [
+            21,
+            21
+          ],
+          "R2": [
+            9,
+            9
+          ],
+          "R3": [
+            3,
+            3
+          ],
+          "R4": [
+            6,
+            6
+          ],
+          "R5": [
+            3,
+            3
+          ],
+          "R6": [
+            3,
+            3
+          ],
+          "R7": [
+            3,
+            3
+          ],
+          "R8": [
+            3,
+            3
+          ],
+          "R9": [
+            3,
+            3
+          ],
+          "R10": [
+            3,
+            3
+          ],
+          "R11": [
+            6,
+            6
+          ],
+          "R12": [
+            3,
+            3
+          ],
+          "R13": [
+            3,
+            3
+          ],
+          "R14": [
+            3,
+            3
+          ],
+          "R15": [
+            3,
+            3
+          ]
+        },
+        "errors": [],
+        "unexpected_ids": []
+      },
+      "test": {
+        "n": 48,
+        "decision_accuracy": 1.0,
+        "rule_accuracy": 1.0,
+        "joint_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "confusion": {
+          "approve": {
+            "approve": 12
+          },
+          "reject": {
+            "reject": 12
+          },
+          "needs_more_info": {
+            "needs_more_info": 24
+          }
+        },
+        "per_rule": {
+          "R0": [
+            3,
+            3
+          ],
+          "R1": [
+            3,
+            3
+          ],
+          "R2": [
+            3,
+            3
+          ],
+          "R3": [
+            3,
+            3
+          ],
+          "R4": [
+            3,
+            3
+          ],
+          "R5": [
+            3,
+            3
+          ],
+          "R6": [
+            3,
+            3
+          ],
+          "R7": [
+            3,
+            3
+          ],
+          "R8": [
+            3,
+            3
+          ],
+          "R9": [
+            3,
+            3
+          ],
+          "R10": [
+            3,
+            3
+          ],
+          "R11": [
+            3,
+            3
+          ],
+          "R12": [
+            3,
+            3
+          ],
+          "R13": [
+            3,
+            3
+          ],
+          "R14": [
+            3,
+            3
+          ],
+          "R15": [
+            3,
+            3
+          ]
+        },
+        "errors": [],
+        "unexpected_ids": []
+      }
+    },
+    "keyword_baseline": {
+      "dev": {
+        "n": 87,
+        "decision_accuracy": 0.5172413793103449,
+        "rule_accuracy": 0.4827586206896552,
+        "joint_accuracy": 0.4482758620689655,
+        "macro_f1": 0.3717948717948718,
+        "confusion": {
+          "approve": {
+            "approve": 21
+          },
+          "reject": {
+            "approve": 12
+          },
+          "needs_more_info": {
+            "needs_more_info": 24,
+            "approve": 30
+          }
+        },
+        "per_rule": {
+          "R0": [
+            12,
+            12
+          ],
+          "R1": [
+            21,
+            21
+          ],
+          "R2": [
+            3,
+            9
+          ],
+          "R3": [
+            0,
+            3
+          ],
+          "R4": [
+            0,
+            6
+          ],
+          "R5": [
+            0,
+            3
+          ],
+          "R6": [
+            0,
+            3
+          ],
+          "R7": [
+            0,
+            3
+          ],
+          "R8": [
+            0,
+            3
+          ],
+          "R9": [
+            0,
+            3
+          ],
+          "R10": [
+            0,
+            3
+          ],
+          "R11": [
+            3,
+            6
+          ],
+          "R12": [
+            0,
+            3
+          ],
+          "R13": [
+            0,
+            3
+          ],
+          "R14": [
+            0,
+            3
+          ],
+          "R15": [
+            0,
+            3
+          ]
+        },
+        "errors": [
+          [
+            "DEV-00010",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00011",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00012",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00013",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00014",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00015",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00016",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00017",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00018",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00019",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00020",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00021",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00025",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00026",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00027",
+            "needs_more_info",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00031",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00032",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00033",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00037",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00038",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00039",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00040",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00041",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00042",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00043",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00044",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00045",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00046",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00047",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00048",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00049",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00050",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00051",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00055",
+            "needs_more_info",
+            "R11",
+            "approve",
+            "R11"
+          ],
+          [
+            "DEV-00056",
+            "needs_more_info",
+            "R11",
+            "approve",
+            "R11"
+          ],
+          [
+            "DEV-00057",
+            "needs_more_info",
+            "R11",
+            "approve",
+            "R11"
+          ],
+          [
+            "DEV-00058",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00059",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00060",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00061",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00062",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00063",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00064",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00065",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00066",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00067",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00068",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "DEV-00069",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ]
+        ],
+        "unexpected_ids": []
+      },
+      "test": {
+        "n": 48,
+        "decision_accuracy": 0.3125,
+        "rule_accuracy": 0.1875,
+        "joint_accuracy": 0.1875,
+        "macro_f1": 0.21442495126705652,
+        "confusion": {
+          "approve": {
+            "approve": 12
+          },
+          "reject": {
+            "approve": 12
+          },
+          "needs_more_info": {
+            "needs_more_info": 3,
+            "approve": 21
+          }
+        },
+        "per_rule": {
+          "R0": [
+            3,
+            3
+          ],
+          "R1": [
+            3,
+            3
+          ],
+          "R2": [
+            0,
+            3
+          ],
+          "R3": [
+            0,
+            3
+          ],
+          "R4": [
+            0,
+            3
+          ],
+          "R5": [
+            0,
+            3
+          ],
+          "R6": [
+            0,
+            3
+          ],
+          "R7": [
+            0,
+            3
+          ],
+          "R8": [
+            0,
+            3
+          ],
+          "R9": [
+            0,
+            3
+          ],
+          "R10": [
+            0,
+            3
+          ],
+          "R11": [
+            3,
+            3
+          ],
+          "R12": [
+            0,
+            3
+          ],
+          "R13": [
+            0,
+            3
+          ],
+          "R14": [
+            0,
+            3
+          ],
+          "R15": [
+            0,
+            3
+          ]
+        },
+        "errors": [
+          [
+            "TEST-00007",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00008",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00009",
+            "needs_more_info",
+            "R2",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00010",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00011",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00012",
+            "approve",
+            "R3",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00013",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00014",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00015",
+            "reject",
+            "R4",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00016",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00017",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00018",
+            "needs_more_info",
+            "R5",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00019",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00020",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00021",
+            "approve",
+            "R6",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00022",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00023",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00024",
+            "reject",
+            "R7",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00025",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00026",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00027",
+            "reject",
+            "R8",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00028",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00029",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00030",
+            "needs_more_info",
+            "R9",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00031",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00032",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00033",
+            "reject",
+            "R10",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00037",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00038",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00039",
+            "needs_more_info",
+            "R12",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00040",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00041",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00042",
+            "needs_more_info",
+            "R13",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00043",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00044",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00045",
+            "needs_more_info",
+            "R14",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00046",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00047",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ],
+          [
+            "TEST-00048",
+            "needs_more_info",
+            "R15",
+            "approve",
+            "R0"
+          ]
+        ],
+        "unexpected_ids": []
+      }
+    }
+  },
+  "api_performance": {
+    "iterations_per_endpoint": 30,
+    "warmup_per_endpoint": 3,
+    "server": "uvicorn (1 worker, localhost:18001) -> PostgreSQL 16 (50,000 history rows)",
+    "endpoints": [
+      {
+        "endpoint": "GET /health",
+        "method": "GET",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 1.04,
+        "p95_ms": 1.24,
+        "mean_ms": 1.07,
+        "min_ms": 0.97,
+        "max_ms": 1.34,
+        "rps": 933.6
+      },
+      {
+        "endpoint": "GET /rules",
+        "method": "GET",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 0.74,
+        "p95_ms": 0.82,
+        "mean_ms": 0.74,
+        "min_ms": 0.68,
+        "max_ms": 0.85,
+        "rps": 1342.8
+      },
+      {
+        "endpoint": "GET /history/search (50k)",
+        "method": "GET",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 0.8,
+        "p95_ms": 0.88,
+        "mean_ms": 0.8,
+        "min_ms": 0.68,
+        "max_ms": 0.89,
+        "rps": 1253.4
+      },
+      {
+        "endpoint": "GET /analytics/summary",
+        "method": "GET",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 1.84,
+        "p95_ms": 2.06,
+        "mean_ms": 1.88,
+        "min_ms": 1.72,
+        "max_ms": 2.33,
+        "rps": 532.7
+      },
+      {
+        "endpoint": "POST /claims/evaluate?dry_run=true",
+        "method": "POST",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 6.53,
+        "p95_ms": 6.9,
+        "mean_ms": 6.59,
+        "min_ms": 6.37,
+        "max_ms": 7.05,
+        "rps": 151.6
+      },
+      {
+        "endpoint": "POST /claims/evaluate (tx+audit)",
+        "method": "POST",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 7.49,
+        "p95_ms": 7.83,
+        "mean_ms": 7.78,
+        "min_ms": 7.17,
+        "max_ms": 15.6,
+        "rps": 128.4
+      },
+      {
+        "endpoint": "POST /claims/evaluate-text",
+        "method": "POST",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 13.36,
+        "p95_ms": 13.58,
+        "mean_ms": 13.35,
+        "min_ms": 13.0,
+        "max_ms": 13.73,
+        "rps": 74.9
+      },
+      {
+        "endpoint": "PATCH /claims/{id}/bills/{bid}",
+        "method": "PATCH",
+        "iterations": 30,
+        "errors": 0,
+        "p50_ms": 7.39,
+        "p95_ms": 7.53,
+        "mean_ms": 7.41,
+        "min_ms": 7.24,
+        "max_ms": 7.79,
+        "rps": 135.0
+      }
+    ]
+  }
+}

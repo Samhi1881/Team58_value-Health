@@ -165,6 +165,15 @@ class DuplicateMatchOut(BaseModel):
     amount: Decimal | None = None
 
 
+class BillReimbursementOut(BaseModel):
+    bill_id: str
+    category: str | None = None
+    claimed_amount: Decimal
+    payable_amount: Decimal
+    deducted_amount: Decimal
+    adjustments: list[str] = Field(default_factory=list)
+
+
 class DecisionRecordOut(BaseModel):
     decision_id: int | None = None
     claim_id: str
@@ -218,6 +227,10 @@ class ClaimEvaluationResponse(BaseModel):
     partial_approval: bool = False
     primary_rule_no: str
     reason: str
+    claimed_amount: Decimal = Decimal("0.00")
+    reimbursable_amount: Decimal = Decimal("0.00")
+    non_reimbursable_amount: Decimal = Decimal("0.00")
+    bill_reimbursements: list[BillReimbursementOut] = Field(default_factory=list)
     bills: list[BillOut]
     violations: list[RuleFindingOut]
     findings: list[RuleFindingOut]

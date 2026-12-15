@@ -10,6 +10,8 @@ from typing import AsyncIterator
 from fastapi import FastAPI, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+import psycopg
+from psycopg_pool import PoolTimeout
 
 from app import services
 from app.db import check_database_health, close_pool, open_pool
@@ -92,6 +94,23 @@ async def _handle_invalid_rule_op(
     _, exc: services.InvalidRuleOperationError
 ) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(exc)})
+
+
+@app.exception_handler(PoolTimeout)
+@app.exception_handler(psycopg.OperationalError)
+async def _handle_db_unavailable(_, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": f"Database service unavailable: {exc}"},
+    )
+
+
+@app.exception_handler(psycopg.Error)
+async def _handle_db_error(_, exc: psycopg.Error) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": f"Database error: {exc}"},
+    )
 
 
 @app.get("/health", response_model=HealthOut, tags=["Health"])

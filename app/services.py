@@ -31,6 +31,7 @@ from app.schemas import (
     BillInput,
     BillOut,
     BillPatchRequest,
+    BillReimbursementOut,
     ClaimDetailOut,
     ClaimEvaluationResponse,
     ClaimListResponse,
@@ -149,6 +150,20 @@ def _evaluation_details_payload(result: EvaluationResult, source_action: str) ->
         "partial_approval": result.partial_approval,
         "primary_rule_no": result.primary_rule_no,
         "reason": result.reason,
+        "claimed_amount": f"{result.claimed_amount:.2f}",
+        "reimbursable_amount": f"{result.reimbursable_amount:.2f}",
+        "non_reimbursable_amount": f"{result.non_reimbursable_amount:.2f}",
+        "bill_reimbursements": [
+            {
+                "bill_id": br.bill_id,
+                "category": br.category,
+                "claimed_amount": f"{br.claimed_amount:.2f}",
+                "payable_amount": f"{br.payable_amount:.2f}",
+                "deducted_amount": f"{br.deducted_amount:.2f}",
+                "adjustments": list(br.adjustments),
+            }
+            for br in result.bill_reimbursements
+        ],
         "daily_meal_totals": result.daily_meal_totals,
         "duplicate_matches": [
             {
@@ -208,6 +223,20 @@ def _build_evaluation_response(
         partial_approval=result.partial_approval,
         primary_rule_no=result.primary_rule_no,
         reason=result.reason,
+        claimed_amount=result.claimed_amount,
+        reimbursable_amount=result.reimbursable_amount,
+        non_reimbursable_amount=result.non_reimbursable_amount,
+        bill_reimbursements=[
+            BillReimbursementOut(
+                bill_id=br.bill_id,
+                category=br.category,
+                claimed_amount=br.claimed_amount,
+                payable_amount=br.payable_amount,
+                deducted_amount=br.deducted_amount,
+                adjustments=list(br.adjustments),
+            )
+            for br in result.bill_reimbursements
+        ],
         bills=bills_out,
         violations=[
             RuleFindingOut(
@@ -678,6 +707,10 @@ def extract_and_evaluate_text_claim(
                 findings=result.findings,
                 daily_meal_totals=result.daily_meal_totals,
                 duplicate_matches=result.duplicate_matches,
+                claimed_amount=result.claimed_amount,
+                reimbursable_amount=result.reimbursable_amount,
+                non_reimbursable_amount=result.non_reimbursable_amount,
+                bill_reimbursements=result.bill_reimbursements,
             )
 
             decision_row = None

@@ -58,6 +58,29 @@ def _render_evaluation_result(result: dict[str, Any]) -> None:
     col2.metric("Violations Triggered", len(result.get("violations", [])))
     col3.metric("Duplicate Matches", len(result.get("duplicate_matches", [])))
 
+    if "reimbursable_amount" in result:
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Claimed (INR)", f"{float(result['claimed_amount']):,.2f}")
+        r2.metric("Reimbursable (INR)", f"{float(result['reimbursable_amount']):,.2f}")
+        r3.metric("Deducted (INR)", f"{float(result['non_reimbursable_amount']):,.2f}")
+
+    if result.get("bill_reimbursements"):
+        st.markdown("**Reimbursement Breakdown**")
+        reimb_df = pd.DataFrame(
+            [
+                {
+                    "Bill ID": br["bill_id"],
+                    "Category": br.get("category") or "-",
+                    "Claimed (INR)": float(br["claimed_amount"]),
+                    "Payable (INR)": float(br["payable_amount"]),
+                    "Deducted (INR)": float(br["deducted_amount"]),
+                    "Adjustments": "; ".join(br.get("adjustments", [])) or "None",
+                }
+                for br in result["bill_reimbursements"]
+            ]
+        )
+        st.dataframe(reimb_df, width="stretch", hide_index=True)
+
     if result.get("daily_meal_totals"):
         st.caption(f"Daily meal totals (INR): {result['daily_meal_totals']}")
 

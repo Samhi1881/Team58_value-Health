@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
+import re
 import sys
 import unittest
 from unittest.mock import patch
@@ -655,6 +657,336 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertIn("Approved in part under R6", body["reason"])
         self.assertEqual(len(body["bills"]), 1)
         self.assertTrue(body["bills"][0]["persisted"])
+
+    def test_invalid_inputs_and_not_found_responses(self):
+        # 422 Pydantic validation errors
+        bad_payloads = [
+            # Invalid grade
+            {
+                "employee_id": "EMP1",
+                "grade": "G9",
+                "trip_purpose": "x",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [],
+            },
+            # Non-positive bill amount
+            {
+                "employee_id": "EMP1",
+                "grade": "G1",
+                "trip_purpose": "x",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [
+                    {
+                        "vendor": "Cafe",
+                        "bill_number": "B1",
+                        "bill_date": "2026-12-01",
+                        "amount": 0,
+                        "category": "meal",
+                    }
+                ],
+            },
+            # Invalid category
+            {
+                "employee_id": "EMP1",
+                "grade": "G1",
+                "trip_purpose": "x",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [
+                    {
+                        "vendor": "Air",
+                        "bill_number": "F1",
+                        "bill_date": "2026-12-01",
+                        "amount": 1000,
+                        "category": "flight",
+                    }
+                ],
+            },
+            # Empty employee_id
+            {
+                "employee_id": "",
+                "grade": "G1",
+                "trip_purpose": "x",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [],
+            },
+            # Malformed date
+            {
+                "employee_id": "EMP1",
+                "grade": "G1",
+                "trip_purpose": "x",
+                "travel_start": "2026-99-99",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [],
+            },
+        ]
+        for bad in bad_payloads:
+            resp = self.client.post("/claims/evaluate", json=bad)
+            self.assertEqual(resp.status_code, 422, f"Expected 422 for {bad}: {resp.text}")
+
+        # 422 on empty text bill or out-of-bounds pagination limit
+        self.assertEqual(
+            self.client.post(
+                "/claims/evaluate-text",
+                json={
+                    "employee_id": "EMP1",
+                    "grade": "G1",
+                    "trip_purpose": "x",
+                    "travel_start": "2026-12-01",
+                    "travel_end": "2026-12-02",
+                    "submitted_at": "2026-12-03",
+                    "bills": [{"text": ""}],
+                },
+            ).status_code,
+            422,
+        )
+        self.assertEqual(self.client.get("/claims?limit=9999").status_code, 422)
+
+        # 404 Not Found responses
+        self.assertEqual(self.client.get("/claims/NO_SUCH_CLAIM").status_code, 404)
+        self.assertEqual(
+            self.client.patch(
+                "/claims/NO_SUCH_CLAIM/bills/NO_BILL",
+                json={"raw_bill_updates": {"prior_approval": True}},
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.patch("/rules/R99", json={"active": False}).status_code, 404
+        )
+        # Existing claim with missing bill_id -> 404
+        existing_cid = self.client.get("/claims?limit=1").json()["items"][0]["claim_id"]
+        self.assertEqual(
+            self.client.patch(
+                f"/claims/{existing_cid}/bills/NO_SUCH_BILL",
+                json={"raw_bill_updates": {"prior_approval": True}},
+            ).status_code,
+            404,
+        )
+
+    def test_near_duplicate_and_duplicate_bill_via_add_bill_endpoint(self):
+        emp_id = self._uid("EMPNEAR")
+        claim1 = self._uid("CLMN1")
+        claim2 = self._uid("CLMN2")
+        self.created_claims.extend([claim1, claim2])
+        self.created_employees.append(emp_id)
+
+        bill_num_1 = self._uid("BN1")
+        bill_num_2 = self._uid("BN2")
+
+        r1 = self.client.post(
+            "/claims/evaluate",
+            json={
+                "claim_id": claim1,
+                "employee_id": emp_id,
+                "grade": "G2",
+                "trip_purpose": "client meeting",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-03",
+                "submitted_at": "2026-12-05",
+                "bills": [
+                    {
+                        "vendor": "Olive Kitchen",
+                        "bill_number": bill_num_1,
+                        "bill_date": "2026-12-02",
+                        "amount": 350.0,
+                        "category": "meal",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(r1.status_code, 201)
+        self.assertEqual(r1.json()["primary_rule_no"], "R0")
+
+        # Same vendor, date, amount, DIFFERENT bill_number -> NOT a duplicate
+        r2 = self.client.post(
+            "/claims/evaluate",
+            json={
+                "claim_id": claim2,
+                "employee_id": emp_id,
+                "grade": "G2",
+                "trip_purpose": "client meeting",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-03",
+                "submitted_at": "2026-12-05",
+                "bills": [
+                    {
+                        "vendor": "Olive Kitchen",
+                        "bill_number": bill_num_2,
+                        "bill_date": "2026-12-02",
+                        "amount": 350.0,
+                        "category": "meal",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(r2.status_code, 201)
+        self.assertEqual(r2.json()["decision"], "approve")
+        self.assertEqual(r2.json()["primary_rule_no"], "R0")
+
+        # Now add an exact duplicate of claim1's bill to claim2 via POST /claims/{id}/bills
+        dup_add = self.client.post(
+            f"/claims/{claim2}/bills",
+            json={
+                "vendor": "olive kitchen",
+                "bill_number": bill_num_1,
+                "bill_date": "2026-12-02",
+                "amount": 350.0,
+                "category": "meal",
+            },
+        )
+        self.assertEqual(dup_add.status_code, 200)
+        body = dup_add.json()
+        self.assertEqual(body["decision"], "reject")
+        self.assertEqual(body["primary_rule_no"], "R8")
+        self.assertIn("bill_duplicate_conflict", [a["action"] for a in body["audit_entries"]])
+
+    def test_database_failures_return_503_and_patch_rollback_is_atomic(self):
+        # Simulated DB health check outage -> 503
+        with patch("app.main.check_database_health", return_value=False):
+            h = self.client.get("/health")
+            self.assertEqual(h.status_code, 503)
+            self.assertEqual(h.json()["database"], "unavailable")
+
+        # Simulated OperationalError on connection -> 503 structured JSON
+        with patch(
+            "app.services.get_connection",
+            side_effect=psycopg.OperationalError("connection refused"),
+        ):
+            r_rules = self.client.get("/rules")
+            self.assertEqual(r_rules.status_code, 503)
+            self.assertIn("Database service unavailable", r_rules.json()["detail"])
+
+            r_eval = self.client.post(
+                "/claims/evaluate",
+                json={
+                    "employee_id": "EMP1",
+                    "grade": "G1",
+                    "trip_purpose": "visit",
+                    "travel_start": "2026-12-01",
+                    "travel_end": "2026-12-02",
+                    "submitted_at": "2026-12-03",
+                    "bills": [],
+                },
+            )
+            self.assertEqual(r_eval.status_code, 503)
+
+        # Atomic rollback on PATCH failure (bills.raw_bill and audit_log must not change)
+        claim_id = self._uid("CLMPRBK")
+        bill_id = self._uid("BILLPRBK")
+        emp_id = self._uid("EMPPRBK")
+        self.created_claims.append(claim_id)
+        self.created_employees.append(emp_id)
+
+        self.client.post(
+            "/claims/evaluate",
+            json={
+                "claim_id": claim_id,
+                "employee_id": emp_id,
+                "grade": "G4",
+                "trip_purpose": "conference",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-02",
+                "submitted_at": "2026-12-03",
+                "bills": [
+                    {
+                        "bill_id": bill_id,
+                        "vendor": "Cedar Stay",
+                        "bill_number": self._uid("HTL"),
+                        "bill_date": "2026-12-01",
+                        "amount": 4500.0,
+                        "category": "hotel",
+                        "nights": 1,
+                    }
+                ],
+            },
+        )
+        with patch(
+            "app.repository.insert_decision",
+            side_effect=psycopg.OperationalError("simulated DB failure on decision write"),
+        ):
+            fail_patch = self.client.patch(
+                f"/claims/{claim_id}/bills/{bill_id}",
+                json={"raw_bill_updates": {"prior_approval": True}},
+            )
+            self.assertEqual(fail_patch.status_code, 503)
+
+        detail = self.client.get(f"/claims/{claim_id}").json()
+        self.assertNotIn("prior_approval", detail["bills"][0]["raw_bill"])
+        self.assertEqual(len(detail["decisions"]), 1)
+        self.assertEqual(len(detail["audit_logs"]), 2)
+
+    def test_reimbursement_citations_and_audit_log_traceability_via_api(self):
+        claim_id = self._uid("CLMREIMB")
+        emp_id = self._uid("EMPREIMB")
+        self.created_claims.append(claim_id)
+        self.created_employees.append(emp_id)
+
+        resp = self.client.post(
+            "/claims/evaluate",
+            json={
+                "claim_id": claim_id,
+                "employee_id": emp_id,
+                "grade": "G1",
+                "trip_purpose": "client visit",
+                "travel_start": "2026-12-01",
+                "travel_end": "2026-12-03",
+                "submitted_at": "2026-12-04",
+                "bills": [
+                    {
+                        "bill_id": self._uid("TRN"),
+                        "vendor": "Rapid Rail",
+                        "bill_number": self._uid("TR"),
+                        "bill_date": "2026-12-01",
+                        "amount": 2000.0,
+                        "category": "train",
+                        "train_class": "2A",
+                        "distance_km": 420,
+                    },
+                    {
+                        "bill_id": self._uid("ML"),
+                        "vendor": "Olive Kitchen",
+                        "bill_number": self._uid("ML"),
+                        "bill_date": "2026-12-02",
+                        "amount": 500.0,
+                        "category": "meal",
+                        "itemised": True,
+                        "line_items": [
+                            {"description": "Veg Thali", "amount": 400.0},
+                            {"description": "Beer", "amount": 100.0},
+                        ],
+                    },
+                ],
+            },
+        )
+        self.assertEqual(resp.status_code, 201, resp.text)
+        body = resp.json()
+        self.assertEqual(body["decision"], "approve")
+        self.assertTrue(body["partial_approval"])
+        self.assertEqual(body["primary_rule_no"], "R6")
+        self.assertEqual(Decimal(str(body["claimed_amount"])), Decimal("2500.00"))
+        self.assertEqual(Decimal(str(body["reimbursable_amount"])), Decimal("1768.42"))
+        self.assertEqual(Decimal(str(body["non_reimbursable_amount"])), Decimal("731.58"))
+        # Reason cites exactly one rule (R6), while audit_log captures all triggered rules (R6 + R11)
+        self.assertEqual(set(re.findall(r"\bR\d+\b", body["reason"])), {"R6"})
+        self.assertTrue(body["reason"].startswith("Approved in part under R6"))
+
+        detail = self.client.get(f"/claims/{claim_id}").json()
+        self.assertEqual(detail["decisions"][0]["reason"], body["reason"])
+        eval_audit = next(a for a in detail["audit_logs"] if a["action"] == "claim_evaluated")
+        self.assertEqual(eval_audit["details"]["reimbursable_amount"], "1768.42")
+        self.assertEqual(
+            {v["rule_no"] for v in eval_audit["details"]["violations"]},
+            {"R6", "R11"},
+        )
 
 
 if __name__ == "__main__":
