@@ -96,6 +96,12 @@ class FieldTests(unittest.TestCase):
         self.assertTrue(r.gst_valid)
         self.assertEqual(r.missing, [])
 
+    def test_ticket_number_labels(self):
+        for label in ["Ticket No:", "Ticket Number:", "Ticket #:", "Ticket ID:"]:
+            with self.subTest(label=label):
+                record = bill(f"Rapid Rail\\n{label} TKT-2026-001\\nDate: 2026-03-11\\nTrain fare Rs 850.00\\nTotal Rs 850.00")
+                self.assertEqual(record.bill_number, "TKT-2026-001")
+
     def test_hotel_bill_amounts_with_commas_nights_and_approval(self):
         r = bill(HOTEL)
         self.assertEqual((r.vendor, r.category, r.amount, r.nights), ("Cedar Stay", "hotel", 5600.0, 2))
