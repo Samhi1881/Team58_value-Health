@@ -49,9 +49,9 @@ def audit(claims_path, pred_path, trace_file=None):
             cid, decision, rule_no, reason = row
             if cid in predictions:
                 problems.append(f"duplicate prediction for {cid}")
-            if decision not in VALID_DECISIONS:
+            if not isinstance(decision, str) or decision not in VALID_DECISIONS:
                 problems.append(f"prediction line {line}: invalid decision {decision!r}")
-            if rule_no not in VALID_RULES:
+            if not isinstance(rule_no, str) or rule_no not in VALID_RULES:
                 problems.append(f"prediction line {line}: invalid rule_no {rule_no!r}")
             elif decision in VALID_DECISIONS and decision not in allowed_by_rule.get(rule_no, set()):
                 problems.append(f"prediction line {line}: decision {decision!r} is not allowed for {rule_no}")
@@ -93,7 +93,7 @@ def audit(claims_path, pred_path, trace_file=None):
     source_counts = {}
     for cid, entry in traces.items():
         source = entry.get("source")
-        if source not in SOURCES:
+        if not isinstance(source, str) or source not in SOURCES:
             problems.append(f"{cid}: unknown prediction source {source!r}")
         else:
             source_counts[source] = source_counts.get(source, 0) + 1
