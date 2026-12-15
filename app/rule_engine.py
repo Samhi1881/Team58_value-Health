@@ -1172,7 +1172,7 @@ def _evaluate_r11(claim: ClaimData, policy: Policy, context: RuleContext) -> Rul
                             amt = _to_decimal(
                                 item.get("amount") if "amount" in item else item.get("total")
                             )
-                            if amt is not None and amt > 0 and prohibited_amt <= 0:
+                            if amt is not None and amt > 0 and (bill.prohibited_amount is None or bill.prohibited_amount <= 0):
                                 prohibited_amt += amt
 
         if matched_terms:
