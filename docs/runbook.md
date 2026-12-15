@@ -1,8 +1,31 @@
-# Local development runbook — Member 1
+# Local development runbook — Member 1 (Gorantla Samhitha)
 
-This runbook starts the PostgreSQL data layer, generates the fictional dataset, loads it, and runs the database integration tests on Windows PowerShell.
+This runbook starts PostgreSQL, applies schema/migrations/indexes, generates the fictional dataset, creates the employee-grouped split, loads the database, and runs the test suite on Windows PowerShell.
+
+## One-command database setup
+
+After installing dependencies as shown in the root README, open PowerShell at the repository root and run:
+
+```powershell
+.\scripts\setup.ps1
+```
+
+The script:
+1. Starts the PostgreSQL service with Docker Compose and waits for its health check.
+2. Applies `sql/schema.sql`, both additive SQL migrations, and `sql/indexes.sql`.
+3. Generates seed-58 synthetic data.
+4. Creates the employee-grouped development/sealed-test split.
+5. Loads claims, bills and 50,000 history rows.
+
+It does not remove the Docker volume. The loader uses conflict handling for existing claims/bills and refreshes the synthetic `claims_history` table. Run it only against the local hackathon development database.
 
 ## Prerequisites
+
+- Git
+- Python 3.11+ and project dependencies installed from `requirements-lock.txt`
+- Docker Desktop with the Linux engine running
+- PowerShell opened at the repository root
+
 
 - Git
 - Python 3.13 or compatible Python version
