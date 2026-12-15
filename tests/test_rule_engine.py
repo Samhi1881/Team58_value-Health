@@ -563,6 +563,25 @@ class RuleEngineTests(unittest.TestCase):
         )
         self.assertEqual(evaluate_claim(approved_g1).primary_rule_no, "R0")
 
+    def test_bill_date_precedence_over_late_submission_and_daytime_cab(self):
+        mixed = make_claim(
+            travel_start=date(2026, 10, 1),
+            travel_end=date(2026, 10, 2),
+            submitted_at=date(2026, 11, 15),
+            bills=(
+                make_bill(
+                    category="cab",
+                    vendor="Metro Cabs",
+                    bill_date=date(2026, 9, 30),
+                    raw_bill={"trip_time": "14:00", "is_airport_trip": False},
+                ),
+            ),
+        )
+        result = evaluate_claim(mixed)
+        self.assertEqual({v.rule_no for v in result.violations}, {"R7", "R10", "R4"})
+        self.assertEqual(result.primary_rule_no, "R7")
+        self.assertEqual(result.decision, "reject")
+
     def test_precedence_and_draft_rule_activation(self):
         # R10 precedes R4 precedes R3 in rules.yaml
         mixed = make_claim(
