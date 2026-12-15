@@ -8,6 +8,7 @@ changes if low-confidence claims are sent to a person (abstain) instead.
 PENALTY = {
     "missing_field": 0.3,        # per R2 field we could not read
     "missing_bill_number": 0.2,  # duplicate matching is weaker without a bill identifier
+    "invalid_gstin": 0.2,         # malformed GSTIN needs manual verification
     "no_category": 0.2,
     "arithmetic_unknown": 0.1,   # no item lines, so totals could not be cross-checked
     "injection": 0.5,            # the text tries to instruct the system
@@ -26,6 +27,9 @@ def bill_confidence(final, regex=None):
     if final.bill_number is None:
         score -= PENALTY["missing_bill_number"]
         reasons.append("missing bill_number (duplicate matching may be incomplete)")
+    if final.gst_valid is False:
+        score -= PENALTY["invalid_gstin"]
+        reasons.append("invalid GSTIN (tax identity needs verification)")
     if final.category is None:
         score -= PENALTY["no_category"]
         reasons.append("no category")
