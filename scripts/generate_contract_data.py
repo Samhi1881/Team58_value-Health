@@ -59,7 +59,7 @@ def make_claim(source: dict, split: str, sequence: int, variant: str) -> dict:
         # global duplicates caused by cloning the same fixture across splits.
         billText = bill.get("text") or ""
         bill["text"] = re.sub(
-            r"(?im)^(\\s*(?:bill|invoice|receipt)\\s*(?:no\\.?|number|#)?\\s*[:#-]\\s*)([A-Z0-9/-]+)",
+            r"(?im)^(\s*(?:bill|invoice|receipt)\s*(?:no\.?|number|#)?\s*[:#-]\s*)([A-Z0-9/-]+)",
             lambda match: f"{match.group(1)}{match.group(2)}-{claim_id}",
             billText,
         )
