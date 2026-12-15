@@ -111,10 +111,10 @@ class ApiIntegrationTests(unittest.TestCase):
                     "vendor": "Olive Kitchen",
                     "bill_number": self._uid("BILL"),
                     "bill_date": "2026-12-02",
-                    "amount": 600.0,
+                    "amount": 350.0,
                     "category": "meal",
                     "gst_number": "29ABCDE1234F1Z5",
-                    "subtotal": 550.0,
+                    "subtotal": 300.0,
                     "tax": 50.0,
                 },
                 {
@@ -165,7 +165,7 @@ class ApiIntegrationTests(unittest.TestCase):
                     "vendor": "Blue Mango Cafe",
                     "bill_number": self._uid("DRY"),
                     "bill_date": "2026-12-01",
-                    "amount": 500.0,
+                    "amount": 350.0,
                     "category": "meal",
                 }
             ],
