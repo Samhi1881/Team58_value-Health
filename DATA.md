@@ -202,3 +202,30 @@ validation, and the generated `manager_note` column.
 
 These checks establish schema and test correctness for the current synthetic
 dataset. They do not establish production-scale index performance.
+
+
+### Reproduced 50,000-row history index benchmark (2026-12-15)
+
+The employee/date lookup was rerun against the loaded 50,000-row
+`claims_history` table. The normal planner selected a backward index scan using
+`idx_history_employee_date`; the comparison was run in the same PostgreSQL
+session after disabling index, index-only and bitmap scans.
+
+| Plan | Access path | Rows returned | Rows removed by filter | Execution time |
+|---|---|---:|---:|---:|
+| Normal planner | Backward Index Scan using `idx_history_employee_date` | 20 | Not reported | 14.606 ms |
+| Index scans disabled | Seq Scan + top-N Sort | 20 | 49,888 | 236.539 ms |
+
+The sequential scan examined 50,000 history rows and retained 112 rows for
+`EMP025` before sorting and returning the newest 20. The index-backed plan
+returned the requested 20 rows directly in index order, without a separate
+sort. In these two local runs, the index-backed execution was approximately
+16.2 times faster. This is an illustrative single-run comparison, not a
+controlled benchmark or guaranteed speedup; cache state, machine load and
+planning overhead can affect timings. The earlier 2026-12-14 timings above are
+retained as historical observations; this 2026-12-15 run is the latest
+reproduction.
+
+To restore the session defaults after the forced sequential-scan comparison,
+run `RESET enable_indexscan;`, `RESET enable_indexonlyscan;`, and
+`RESET enable_bitmapscan;`.
