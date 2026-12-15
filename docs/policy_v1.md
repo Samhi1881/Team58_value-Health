@@ -33,11 +33,11 @@ Decisions: approve, reject, needs_more_info. Every decision cites exactly one ru
 
 **R12. Single-bill limit by grade**. A single bill above the employee's grade limit needs manager approval: G1 INR 5000, G2 INR 8000, G3 INR 12000, G4 INR 20000. On violation: `needs_more_info`.
 
-**R13. Weekend claim note** (draft, not active). A bill dated on a Saturday or Sunday needs a manager note explaining the business purpose. On violation: `needs_more_info`.
+**R13. Weekend claim note**. A bill dated on a Saturday or Sunday needs a manager note explaining the business purpose. On violation: `needs_more_info`.
 
-**R14. Itemised meal bill** (draft, not active). A meal bill above INR 400 must be itemised. On violation: `needs_more_info`.
+**R14. Itemised meal bill**. A meal bill above INR 400 must be itemised. On violation: `needs_more_info`.
 
-**R15. Long hotel stay** (draft, not active). A hotel stay of more than 5 nights needs prior approval. On violation: `needs_more_info`.
+**R15. Long hotel stay**. A hotel stay of more than 5 nights needs prior approval. On violation: `needs_more_info`.
 
 ## Precedence
 
