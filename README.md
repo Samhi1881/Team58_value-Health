@@ -96,7 +96,7 @@ Generate the official test-set predictions from the supplied test claims and val
 make predict SPLIT=test NO_LLM=1
 ```
 
-This writes predictions/test_predictions.csv and checks that there is exactly one valid decision/rule/reason per test claim. The test claims/labels must be present locally as specified in docs/data-contract.md; do not substitute stress-test predictions for the official test-set file. If the team is using LLM extraction for its final run, remove NO_LLM=1 only after agreeing and recording the provider/model.
+This writes predictions/test_predictions.csv and checks that there is exactly one valid decision/rule/reason per test claim. The current repository includes the validated 48-row file at [predictions/test_predictions.csv](predictions/test_predictions.csv), committed as `f427be7` (all 48 predictions were produced by the rule engine; format checker returned `OK`). This is a committed prediction artifact, not a measured hidden-test score. The test claims/labels must be present locally as specified in docs/data-contract.md; do not substitute stress-test predictions for the official test-set file. If the team is using LLM extraction for its final run, remove NO_LLM=1 only after agreeing and recording the provider/model.
 
 ### Development results
 
