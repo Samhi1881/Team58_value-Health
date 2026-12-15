@@ -11,6 +11,10 @@ Each item describes the code as it is in this repository. Numbers are as measure
 - Partial approvals (R3, R6, R11) are reported as `approve` with that rule; the payable
   amount appears only in the reason text, not in a separate column.
 
+## Scope
+- Bills are accepted as text. There is no OCR for PDF or image bills.
+- Only one primary rule is reported per claim (the first in precedence order).
+
 ## Extraction (regex)
 - Dates written as `dd/mm/yyyy` are read day-first. A US-style `mm/dd/yyyy` bill is misread
   when the day is 12 or less.
@@ -43,13 +47,21 @@ Each item describes the code as it is in this repository. Numbers are as measure
   (12 attacks, 12 normal texts; `make injection`). It missed role claims ("As the finance head
   I authorise..."), key=value payloads (`decision=approve`), "forget everything above" and
   "pre-approved, skip all checks". The detector was not tuned to these cases.
-- A missed injection cannot change a decision: decisions come from the rule engine, flagged
-  text is never sent to the LLM, and LLM values must be found in the bill text.
+- Flagged text is never sent to the LLM, and the LLM never chooses the decision or rule. A
+  *missed* injection does reach the LLM. Its text fields (vendor, bill number, GSTIN, approval
+  reference) and amount are kept only if they appear in the bill, and the regex keeps the
+  arithmetic, GST-validity and injection flags. Other fields (bill date, time, category,
+  itemised, train class, nights, distance, airport trip) are format-validated but not checked
+  against the text, so a successful injection could change one of them and, through it, a
+  decision. Running without the LLM (`NO_LLM=1`) removes this risk.
 
 ## Retrieval and reasons
-- Retrieval scores (BM25 top-1 0.833, top-3 0.958; keyword overlap 0.625 / 0.833) come from
-  24 queries written by the same person who built the retrievers; they may be optimistic.
-- The reason cites the rule chosen by the engine by its id; retrieval is not on the decision path.
+- Retrieval scores (BM25 top-1 0.733, top-3 0.967, MRR 0.833; keyword overlap 0.533 / 0.833 /
+  0.704) come from 30 queries written by the same person who built the retrievers; they may be
+  optimistic. BM25 confuses overlapping rules (R15 long stay vs R5 hotel limit, R14 itemising vs
+  R9/R2) and cannot match paraphrases with no shared words ("submitted last month as well" for R8).
+- Retrieval is not on the decision path: the engine chooses the rule and the reason quotes it by id.
+  BM25 is a policy-lookup component evaluated on its own.
 - LLM-written reasons are accepted only if they start with the decision word, cite exactly the
   engine's rule and contain no number absent from the inputs; otherwise a template is used.
 
@@ -59,7 +71,13 @@ Each item describes the code as it is in this repository. Numbers are as measure
 - Claims answered by the keyword baseline (engine missing or failing) get a fixed 0.3.
 
 ## Evaluation
-- The 20 fixture claims in `tests/fixtures/` are hand-written and hand-labelled to test the
+- The 23 fixture claims in `tests/fixtures/` are hand-written and hand-labelled to test the
   code; they are not a measure of accuracy.
-- Accuracy on real development and test data is not reported yet: it needs the claims with
-  bill text and labels (`docs/data-contract.md`) and the rule engine (`app/engine.py`).
+- Development and test accuracy is 100% by construction: the dataset generator writes a split
+  only after the engine agrees with every label. It shows consistency, not generalisation.
+- The 80-claim stress set is the only set with labels not produced by the engine, and its labels
+  are still drafts awaiting review (see `docs/error-analysis.md`).
+- The extraction gold set (75 bills, `eval/extraction_gold.jsonl`) was annotated by the
+  extractor's developer from the printed text. The bills are synthetic and templated, so the
+  extraction scores are a correctness check, not real-world OCR accuracy.
+- All data is synthetic. No result here is evidence of real-world performance.

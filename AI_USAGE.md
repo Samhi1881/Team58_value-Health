@@ -1,7 +1,14 @@
 # AI_USAGE — ValueHealth Track A
 
 ## AI tools used
-The team used ChatGPT/OpenAI and Google Gemini as development assistants for code review, debugging suggestions, documentation drafting, test-case brainstorming, and bill-text extraction experiments. The final reimbursement decision is made by the deterministic policy rule engine, not by a generative model. Optional LLM extraction is constrained by validation and the policy engine.
+
+| Tool | Used by | Purpose |
+|---|---|---|
+| ChatGPT (OpenAI) | Team | Code review, debugging suggestions, documentation drafting, test-case brainstorming |
+| Claude Code (Anthropic) | Member 2 | Coding agent for the policy file, extraction, RAG, evaluation harness, results charts and their documentation. Every change was run against the test suite and reviewed before commit. The agent's verified mistakes are logged in AI_LOG.md. |
+| Google Gemini (`gemini-3.5-flash-lite`) | Product runtime | Optional bill-field extraction and reason wording inside the application, always validated (see Guardrails) |
+
+Commits are authored by the team members' own GitHub accounts. AI assistance is disclosed here rather than in commit metadata. The final reimbursement decision is made by the deterministic policy rule engine, not by a generative model. Optional LLM extraction is constrained by validation and the policy engine.
 
 ## Three verified cases where AI assistance was wrong
 These examples are recorded in AI_LOG.md.

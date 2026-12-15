@@ -1,45 +1,92 @@
 # ValueHealth Track A — Expense Claim Checker
 
-Team 58 implementation for the ValueHealth AI/ML hiring hackathon.
+Team 58 submission for the ValueHealth AI/ML hiring hackathon.
 
-**Track:** A — Expense Claim Checker  
-**Repository:** https://github.com/Samhi1881/Team58_value-Health  
-**Deployment:** No deployed URL is currently declared. The repository and local Docker Compose stack are the submission; no external deployment is claimed.
+| | |
+|---|---|
+| **Track** | A — Expense Claim Checker |
+| **Repository** | https://github.com/Samhi1881/Team58_value-Health |
+| **Deployment** | None. Deployment is optional; the repository and the local Docker Compose stack are the submission. |
+| **Data** | 100% synthetic. No real employee, company, GST or bill data is used anywhere. |
 
-## What it does
+**Contents:** [Overview](#overview) · [Results at a glance](#results-at-a-glance) · [Architecture](#architecture) · [Team and contributions](#team-and-contributions) · [Quick start](#quick-start) · [Predictions and evaluation](#predictions-and-evaluation) · [Database](#database-schema-and-index-rationale) · [Tests and CI](#tests-and-ci) · [Configuration](#configuration) · [Documentation](#documentation) · [AI usage](#ai-usage) · [Known limitations](#known-limitations)
 
-The system extracts structured fields from expense-bill text, checks claims against a configurable policy rule set (R0–R15), records decisions and audit events in PostgreSQL, and exposes the workflow through FastAPI and Streamlit.
+---
 
-The final decision is made by the deterministic rule engine. An optional LLM can assist with extraction, but it does not decide whether a claim is approved, rejected, or needs more information.
+## Overview
 
-## Team contributions
+An employee submits an expense claim: a form (grade, trip purpose, travel dates, submission date)
+and one or more bills as text (meal, cab, hotel, train). The system returns:
 
-| Member | Team member | GitHub | Main contribution |
+- a **decision**: `approve` (including partial approval), `reject` or `needs_more_info`,
+- the **rule number** behind it, from 16 numbered policy rules R0–R15 with a fixed precedence,
+- a **one-line reason** that cites that rule,
+
+and stores the claim, bills, decision and an audit event in PostgreSQL.
+
+**Design principle: a deterministic rule engine decides, AI only assists.** The LLM (Gemini) may
+help read bill fields and reword the reason, under validation. It never chooses the decision or
+the rule. With the LLM switched off (`NO_LLM=1`), the system still works end to end on regex
+extraction and template reasons.
+
+## Results at a glance
+
+All figures are measured from committed runs. The scope column says what each one does and does
+not show.
+
+| Area | Result | Data | Scope |
 |---|---|---|---|
-| Member 1 | **Gorantla Samhitha** | [Samhi1881](https://github.com/Samhi1881) | Synthetic data generation and split, PostgreSQL schema, constraints, seed/load workflow, duplicate detection, cross-claim SQL, indexes, query-plan evidence, data validation and database tests. |
-| Member 2 | **Adithya Rajesh** | [adithyx-0](https://github.com/adithyx-0) | Bill-field extraction, Gemini-assisted extraction, RAG/BM25 policy retrieval, citation validation, LLM evaluation and extraction/retrieval result analysis. See [Member 2 results](docs/results/member2/README.md). |
-| Member 3 | **Sabari LRM** | [SabariLRM](https://github.com/SabariLRM) | Deterministic policy/rule engine, decision evaluation, FastAPI application/API performance, application results and rule-engine test coverage. See [Member 3 results](docs/results/member3/README.md). |
+| Decision accuracy, stress set | Engine **93.8%** (regex) / **96.3%** (with Gemini); keyword baseline 47.5% | 80 hand-labelled stress claims | Labels are **drafts awaiting policy review**; 3 of the 5 regex-run mismatches look like label errors. [Analysis](docs/error-analysis.md) |
+| False approvals (paid against policy) | Engine **0**; keyword baseline 39 | same 80 claims | Every remaining engine error is cautious (an extra info request or an early refusal). [Chart](docs/results/member2/README.md#5-decision-error-breakdown-5_decision_error_breakdownpng) |
+| Decision accuracy, dev and sealed test | 100% | 87 dev, 48 test | **By construction**: the generator writes a split only after the engine agrees with every label. This shows consistency, not generalisation. |
+| Bill extraction, every field right | Regex 92.2% / regex + Gemini **100%** | 51 test bills, hand-labelled | Synthetic, templated bills. Regex misses `Ticket No:` on 4 train tickets (not patched). |
+| Policy retrieval, correct rule in top 3 | BM25 **0.97** vs keyword baseline 0.83 (top-1 0.73 vs 0.53) | 30 queries, rules R1–R15 | Queries written by the retriever's developer; may be optimistic. |
+| Reason cites the correct rule | **100%** | 270 reasons (135 claims × 2 modes) | Guaranteed by the reason validator; Gemini wording accepted for 88–94%. |
+| Gemini reliability | 13% of cold calls rate-limited (HTTP 429), all fell back to regex; median 2.9 s per call | 75 bills | Free-tier quota; no decision changed. |
+| Prompt-injection detector | Precision 1.00, recall 0.67 | 24 cases (12 attacks) | Misses role claims and `key=value` payloads. [Limitations](docs/known-limitations.md) |
+| History lookup, 50,000 rows | Index scan 17.4 ms vs sequential scan 148.6 ms | `claims_history` | Single local EXPLAIN ANALYZE runs, not a benchmark. [Query plans](docs/query_plans/README.md) |
 
-Each member is required to make commits from their own GitHub account. The table records workstream ownership; verify all three author accounts in the repository commit history before submission. A role description is not proof of an individual commit.
+Charts and full tables: [Member 1](docs/member1-results-graphs.md) · [Member 2](docs/results/member2/README.md) · [Member 3](docs/results/member3/README.md).
 
 ## Architecture
 
 ![End-to-end architecture](docs/architecture/expense-claim-checker-end-to-end.svg)
 
-1. Claim and bill text enter through Streamlit or FastAPI.
-2. Regex extraction creates typed candidate fields; optional LLM extraction is validated.
-3. The policy loader reads active rules, thresholds and precedence.
-4. The deterministic engine selects the primary decision and rule.
-5. PostgreSQL stores claims, bills, decisions and audit events with integrity constraints.
-6. API/UI returns the decision and explanation.
+1. A claim (form fields and bill text) arrives through Streamlit or FastAPI.
+2. **Extraction** turns each bill into a typed `BillRecord`. Regex always runs. If Gemini is
+   configured, it may fill fields regex missed: text values are kept only if they appear in the
+   bill, and on any LLM failure the regex result stands. Bills flagged as prompt injection are
+   never sent to the LLM.
+3. The **policy loader** reads the active rules, thresholds and precedence from `app/policy/rules.yaml`.
+4. The **rule engine** evaluates every rule, including cross-claim checks (daily meal cap,
+   duplicate bills against history), and the first triggered rule in precedence order gives the
+   decision and rule number.
+5. The **reason** quotes the rule. Gemini may reword it, but its sentence is kept only if it
+   starts with the decision, cites exactly the engine's rule and adds no new numbers.
+6. PostgreSQL stores claims, bills, the decision and an audit event in one transaction.
+7. The API or UI returns the decision, rule, reason and audit context.
 
-See [architecture](docs/architecture.md), [data model](docs/data-model.md), [API reference](docs/api-reference.md), and [backend/deployment notes](docs/backend-deployment.md).
+BM25 policy retrieval (`app/rag/retriever.py`) is a separately evaluated policy-lookup component;
+it is not on the decision path. Bills are text input; there is no OCR.
 
-## Quick start — Windows PowerShell
+Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md) · [API reference](docs/api-reference.md) · [backend and deployment](docs/backend-deployment.md).
 
-Prerequisites: Git, Docker Desktop with the Linux engine running, and Python 3.11+.
+## Team and contributions
 
-Create and activate a virtual environment, then install the exact tested dependency versions:
+| Member | Name | GitHub | Ownership |
+|---|---|---|---|
+| Member 1 — Data and database | **Gorantla Samhitha** | [Samhi1881](https://github.com/Samhi1881) | Synthetic data generator and employee-grouped split; contract dev/test datasets and the sealed test fingerprint; 80-case stress set; PostgreSQL schema, constraints, indexes and migrations; one-command setup; duplicate detection and cross-claim SQL; query-plan evidence; database tests and CI workflow; integration fixes across modules; documentation and submission checklist. |
+| Member 2 — LLM, RAG and evaluation | **Adithya Rajesh** | [adithyx-0](https://github.com/adithyx-0) | Policy rule file and precedence (`app/policy/`); regex and Gemini bill extraction with grounding, cache, fallback and confidence score (`app/extraction/`); BM25 and keyword retrieval and validated reasons (`app/rag/`); data contract; evaluation harness: predictions, format checker, metrics, error breakdown, baselines, sealed-test guard, extraction / retrieval / injection evaluations (`eval/`); results charts. |
+| Member 3 — Backend and application | **Sabari LRM** | [SabariLRM](https://github.com/SabariLRM) | Deterministic rule engine and `decide()` contract (`app/rule_engine.py`, `app/engine.py`); FastAPI service, repository and pooled database access with transactions, duplicate handling and audit log (`app/main.py`, `app/services.py`, `app/repository.py`, `app/db.py`); Streamlit UI (`ui/`); Docker and Compose; rule-engine and API tests; stress-set confusion matrix. |
+
+The commit history is the record of individual work. On 2026-12-15 the GitHub commits API showed
+commits on `main` linked to all three accounts above.
+
+## Quick start
+
+Prerequisites: Git, Docker Desktop (Linux engine running) and Python 3.11+.
+
+**1. Environment** (Windows PowerShell; use `source .venv/bin/activate` on macOS/Linux):
 
 ```powershell
 py -3.11 -m venv .venv
@@ -48,120 +95,117 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements-lock.txt
 ```
 
-Copy `.env.example` to `.env` if you need to customize local settings. The committed example contains local development defaults and no real API key. Keep actual credentials in your local environment only.
+Copy `.env.example` to `.env` to change local settings. It contains development defaults and no
+real key. Gemini is optional: without `LLM_PROVIDER` and `LLM_API_KEY`, everything runs rules-only.
 
-### One-command database setup
-
-From the repository root, run:
+**2. Database, one command:**
 
 ```powershell
 .\scripts\setup.ps1
 ```
 
-The script starts PostgreSQL, waits for its health check, applies the schema, additive migrations and indexes, generates the deterministic seed-58 data, creates the employee-grouped split, and loads the data. It is designed to be safe to rerun against the local development database; it does not delete the Docker volume. The load script refreshes the synthetic history table.
+This starts PostgreSQL, waits for its health check, applies schema, migrations and indexes,
+generates the seed-58 data, creates the employee-grouped split and loads it. It is safe to rerun
+and does not delete the Docker volume. For manual steps on any OS, see [docs/runbook.md](docs/runbook.md).
 
-To start the API and UI containers:
+**3. API and UI:**
 
 ```powershell
 docker compose up --build -d
 ```
 
-- API docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
-- Version: http://localhost:8000/version
-- Streamlit: http://localhost:8501
-
-For Linux/macOS or manual database setup, see [docs/runbook.md](docs/runbook.md). On an existing database volume, migrations are applied by the setup script as well as during a fresh setup.
+| Service | URL |
+|---|---|
+| API docs | http://localhost:8000/docs |
+| Health / version | http://localhost:8000/health · http://localhost:8000/version |
+| Streamlit UI | http://localhost:8501 |
 
 ## Predictions and evaluation
 
-The required Track A prediction CSV format is:
-
-```csv
-claim_id,decision,rule_no,reason
-```
-
-Generate and validate the official test-set predictions:
+**Official predictions.** Track A format is `claim_id,decision,rule_no,reason`.
+[`predictions/test_predictions.csv`](predictions/test_predictions.csv) has 48 rows from the rule
+engine (rules-only) and passes the format checker. That is a format check, not a hidden-test score.
 
 ```powershell
 python -m eval.predict --claims data/test_claims.jsonl --out predictions/test_predictions.csv --no-llm
 python -m eval.check_predictions --claims data/test_claims.jsonl --pred predictions/test_predictions.csv
 ```
 
-The repository contains [predictions/test_predictions.csv](predictions/test_predictions.csv), a validated 48-row artifact committed to `main`. All 48 predictions were generated by the deterministic rule engine and the format checker returned `OK`. This confirms file shape and row coverage; it is **not** a measured hidden-test score or proof of 100% prediction accuracy. Do not substitute synthetic stress predictions for the official test-set file.
+**Datasets.** Each set is scored separately; none is used to tune another.
 
-### Development results
+| Set | Claims | Labels | Role |
+|---|---:|---|---|
+| Development | 87 | Reviewed fixtures, expanded by `scripts/generate_contract_data.py` | Development and consistency check |
+| Sealed test | 48 (3 per rule R0–R15) | Independently written; frozen by SHA-256 `8243a934…c5e150e6` | Consistency check; never tuned on |
+| Stress | 80 | Hand-written from the policy; **draft, under review** | The only set that can show real decision errors |
 
-The full evaluation design, data splits and caveats are documented in [docs/evaluation.md](docs/evaluation.md). A separate 80-case synthetic stress test produced:
+**Safeguards.** Scoring the test split requires `--final`, aborts if the label hash differs, and
+logs every run. Extraction was not patched after its test-set errors were seen. The ST-043
+extraction fix was made after the stress set had been run, so that set is not fully unseen.
 
-| Metric | V4 result |
-|---|---:|
-| Cases | 80 |
-| Decision accuracy | 93.75% |
-| Macro F1 | 0.9411 |
-| Mismatches | 5 |
+**Reproduce the Member 2 results** (`pip install -r requirements-results.txt` for the charts):
 
-The stress test uses draft policy-derived synthetic labels, not blind independently reviewed ground truth. It is not a real-world accuracy estimate. See [V4 error analysis](docs/error-analysis.md) and [machine-readable metrics](eval/stress_evaluation_v4.json).
+```bash
+python scripts/generate_contract_data.py   # writes data/dev_* and data/test_*
+make results                               # all predictions, metrics.json and 5 charts
+make results NO_LLM=1                      # same without any API call
+```
+
+Full method and numbers: [docs/evaluation.md](docs/evaluation.md) · [error analysis](docs/error-analysis.md).
 
 ## Database schema and index rationale
 
-PostgreSQL is used for relational integrity, transactional writes, duplicate prevention, cross-claim aggregation, JSONB bill payloads and query-plan inspection.
+PostgreSQL provides relational integrity, transactional writes, duplicate prevention, cross-claim
+aggregation, JSONB bill payloads and query-plan inspection.
 
-- `sql/schema.sql` defines employees, claims, bills, policy_rules, decisions, audit_log and claims_history.
-- `sql/indexes.sql` creates employee/date, meal, duplicate-key and history indexes.
-- `sql/migrations/` contains additive migrations for existing databases.
-- `scripts/generate_data.py` creates the seed-58 fictional dataset; `scripts/split_data.py` creates an employee-grouped split; `scripts/load_data.py` loads it.
-- `scripts/setup.ps1` runs the database setup steps from one command.
-- The exact duplicate index is `uq_bills_duplicate_key` on lower(vendor), bill_number, bill_date and amount.
-- Query-plan rationale and observed EXPLAIN ANALYZE timings are in [docs/data-model.md](docs/data-model.md) and [docs/query_plans/README.md](docs/query_plans/README.md). The 50,000-row employee/date comparison is a single local observation, not a guaranteed speedup.
+- `sql/schema.sql`: `employees`, `claims`, `bills`, `policy_rules`, `decisions`, `audit_log`, `claims_history`.
+- `sql/indexes.sql`: employee/date, meal, duplicate-key and history indexes; `sql/migrations/` holds additive migrations.
+- Duplicate bills are blocked by the unique index `uq_bills_duplicate_key` on `(lower(vendor), bill_number, bill_date, amount)`.
+- `scripts/generate_data.py`, `scripts/split_data.py`, `scripts/load_data.py` create and load the seed-58 data.
+- Index choice and EXPLAIN ANALYZE evidence: [docs/data-model.md](docs/data-model.md), [docs/query_plans/README.md](docs/query_plans/README.md). Timings are single local runs, not guaranteed speedups.
 
-For manual setup and troubleshooting, see [docs/runbook.md](docs/runbook.md).
-
-## Tests and verification
-
-Run the full automated suite after database setup:
+## Tests and CI
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v   # full suite; needs the database from step 2
+make test                                 # policy, extraction, RAG, evaluation and split tests; no database
 ```
 
-The latest reported local verification on 2026-12-15 passed **119 tests**. The run covered API integration, database, evaluation, extraction, policy, RAG, rule engine and split-data tests. Dependency validation in the isolated Python environment also passed with `pip check`. Test results describe that local run; reviewers should rerun the suite from a clean clone.
+GitHub Actions ([`.github/workflows/data-layer-tests.yml`](.github/workflows/data-layer-tests.yml))
+builds a PostgreSQL 16 service, loads the data and runs the full suite on every push and pull
+request to `main`. The run on commit `a88152f` (2026-12-15) passed **122 of 122 tests**.
 
-GitHub Actions includes a PostgreSQL-backed data-layer workflow at [`.github/workflows/data-layer-tests.yml`](.github/workflows/data-layer-tests.yml).
+## Configuration
 
-## Configuration and production basics
+- `requirements-lock.txt` pins the verified package versions (versions, not hashes); `requirements.txt` gives supported ranges; `requirements-results.txt` adds matplotlib for charts only.
+- `.env.example` documents settings and must never hold real credentials. Keep keys in your local `.env` (git-ignored).
+- `GET /health` and `GET /version` endpoints; Docker Compose services have health checks.
 
-- `requirements.txt` declares supported dependency ranges for development.
-- `requirements-lock.txt` records the resolved package versions used in the verified isolated environment; install it for repeatable local setup.
-- `.env.example` documents local configuration. It must never contain real credentials.
-- Health endpoint: `GET /health`.
-- Version endpoint: `GET /version`.
-- Docker Compose provides PostgreSQL, API and Streamlit services with health checks.
+## Documentation
 
-The lock file pins package versions but does not include package hashes; it is a version lock, not a fully hash-verified supply-chain lock.
+| Topic | Document |
+|---|---|
+| System design | [Architecture](docs/architecture.md) · [Data model and query plans](docs/data-model.md) · [API reference](docs/api-reference.md) · [Data contract](docs/data-contract.md) |
+| Policy | [Generated policy (R0–R15)](docs/policy_v1.md) |
+| Evaluation | [Evaluation](docs/evaluation.md) · [Error analysis](docs/error-analysis.md) · Results: [Member 1](docs/member1-results-graphs.md), [Member 2](docs/results/member2/README.md), [Member 3](docs/results/member3/README.md) |
+| Operations | [Runbook](docs/runbook.md) · [Backend and deployment](docs/backend-deployment.md) · [Submission checklist](docs/submission-checklist.md) |
+| Data and AI | [Data card](DATA.md) · [AI usage](AI_USAGE.md) · [AI log](AI_LOG.md) · [Known limitations](docs/known-limitations.md) |
 
-## Documentation index
+## AI usage
 
-- [Architecture](docs/architecture.md)
-- [Data model, schema and query plans](docs/data-model.md)
-- [API reference](docs/api-reference.md)
-- [Data contract](docs/data-contract.md)
-- [Evaluation](docs/evaluation.md)
-- [Error analysis](docs/error-analysis.md)
-- [Runbook](docs/runbook.md)
-- [Known limitations](docs/known-limitations.md)
-- [Submission checklist](docs/submission-checklist.md)
-- [AI usage disclosure](AI_USAGE.md) and [AI development log](AI_LOG.md)
-- [Data provenance](DATA.md)
+ChatGPT (team), Claude Code (Member 2's coding agent) and Gemini (optional runtime extraction)
+were used. Their roles, the guardrails, and verified cases where AI output was wrong, with how each
+was caught and fixed, are in [AI_USAGE.md](AI_USAGE.md) and [AI_LOG.md](AI_LOG.md).
 
 ## Known limitations
 
-- All generated data and stress cases are synthetic.
-- Draft policy thresholds and grade limits are placeholders and must not be represented as a real employer's policy.
-- One primary rule is returned according to precedence; other triggered findings may not become the primary outcome.
-- Extraction has known format limitations documented in [docs/known-limitations.md](docs/known-limitations.md).
-- The V4 stress labels need policy-owner review; see [docs/error-analysis.md](docs/error-analysis.md).
-- The official test predictions have been format-validated, but the hidden-test score is unknown.
-- No deployed URL is claimed.
+- **Synthetic data only.** No score here is evidence of real-world performance.
+- **Placeholder policy values.** Grade limits, train-class factors and caps are team-agreed placeholders, not a real employer's policy.
+- **Dev and test accuracy is 100% by construction.** The stress set is the meaningful decision test, and its labels are still under review.
+- **One primary rule per claim.** Other triggered rules are not reported.
+- **Text input only.** There is no OCR for PDF or image bills.
+- **Known extraction gaps.** For example, `Ticket No:` bill numbers are missed by regex and day-first dates are assumed.
+- **Injection detector recall is 0.67.** With Gemini enabled, an undetected injection could still alter a field the LLM fills that is not checked against the bill text. Rules-only mode avoids this.
+- **BM25 retrieval is not on the decision path,** and its evaluation queries were written by its developer.
 
-> All records are fictional. Never commit real employee, company, or bill data.
+Full list: [docs/known-limitations.md](docs/known-limitations.md).
