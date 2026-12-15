@@ -187,7 +187,7 @@ def parse_nights(text):
     # Match an explicit nights value on one line. Do not let \s cross a
     # newline and accidentally pair a date's final digits with "Nights".
     m = re.search(
-        r"(?im)^\s*(?:nights?\s*[:=]\s*(\d{1,2})|(\d{1,2})[ \t]+nights?)\b",
+        r"(?im)\b(?:nights?[ \t]*[:=][ \t]*(\d{1,2})|(\d{1,2})[ \t]+nights?)\b",
         text,
     )
     if m:
