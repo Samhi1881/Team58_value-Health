@@ -1,0 +1,95 @@
+{
+  "evaluation": "80-case synthetic stress test",
+  "prediction_source": "rule engine",
+  "cases": 80,
+  "accuracy": 0.9375,
+  "macro_f1": 0.9411,
+  "classification_report": {
+    "approve": {
+      "precision": 1.0,
+      "recall": 0.8918918918918919,
+      "f1-score": 0.9428571428571428,
+      "support": 37.0
+    },
+    "needs_more_info": {
+      "precision": 0.8620689655172413,
+      "recall": 0.9615384615384616,
+      "f1-score": 0.9090909090909091,
+      "support": 26.0
+    },
+    "reject": {
+      "precision": 0.9444444444444444,
+      "recall": 1.0,
+      "f1-score": 0.9714285714285714,
+      "support": 17.0
+    },
+    "accuracy": 0.9375,
+    "macro avg": {
+      "precision": 0.9355044699872286,
+      "recall": 0.9511434511434511,
+      "f1-score": 0.9411255411255411,
+      "support": 80.0
+    },
+    "weighted avg": {
+      "precision": 0.9433668582375478,
+      "recall": 0.9375,
+      "f1-score": 0.9379545454545454,
+      "support": 80.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      33,
+      4,
+      0
+    ],
+    [
+      0,
+      25,
+      1
+    ],
+    [
+      0,
+      0,
+      17
+    ]
+  ],
+  "mismatches": [
+    {
+      "claim_id": "ST-004",
+      "decision_true": "approve",
+      "rule_no_true": "R0",
+      "decision_pred": "needs_more_info",
+      "rule_no_pred": "R14"
+    },
+    {
+      "claim_id": "ST-005",
+      "decision_true": "approve",
+      "rule_no_true": "R3",
+      "decision_pred": "needs_more_info",
+      "rule_no_pred": "R14"
+    },
+    {
+      "claim_id": "ST-017",
+      "decision_true": "approve",
+      "rule_no_true": "R0",
+      "decision_pred": "needs_more_info",
+      "rule_no_pred": "R13"
+    },
+    {
+      "claim_id": "ST-074",
+      "decision_true": "needs_more_info",
+      "rule_no_true": "R13",
+      "decision_pred": "reject",
+      "rule_no_pred": "R7"
+    },
+    {
+      "claim_id": "ST-075",
+      "decision_true": "approve",
+      "rule_no_true": "R3",
+      "decision_pred": "needs_more_info",
+      "rule_no_pred": "R14"
+    }
+  ],
+  "limitations": "Synthetic policy-derived labels; not independently reviewed gold labels or evidence of real-world generalization."
+}
