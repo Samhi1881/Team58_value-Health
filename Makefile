@@ -4,7 +4,7 @@ PY ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python)
 SPLIT ?= test
 LLM_FLAG = $(if $(NO_LLM),--no-llm,)
 
-.PHONY: predict check eval-dev coverage retrieval injection extraction results test policy-doc
+.PHONY: predict check audit eval-dev coverage retrieval injection extraction results test policy-doc
 
 predict:
 	$(PY) -m eval.predict --claims data/$(SPLIT)_claims.jsonl --out predictions/$(SPLIT)_predictions.csv $(LLM_FLAG)
@@ -12,6 +12,9 @@ predict:
 
 check:
 	$(PY) -m eval.check_predictions --claims data/$(SPLIT)_claims.jsonl --pred predictions/$(SPLIT)_predictions.csv
+
+audit:
+	$(PY) -m eval.audit_run --claims data/$(SPLIT)_claims.jsonl --pred predictions/$(SPLIT)_predictions.csv
 
 eval-dev:
 	$(MAKE) predict SPLIT=dev
