@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from collections import Counter
 from copy import deepcopy
@@ -54,6 +55,14 @@ def make_claim(source: dict, split: str, sequence: int, variant: str) -> dict:
     form["employee_id"] = f"{split.upper()}EMP{sequence:05d}"
     for bill_no, bill in enumerate(claim.get("bills") or [], 1):
         bill["bill_id"] = f"{claim_id}-B{bill_no:02d}"
+        # Keep repeated copies inside a claim identical, but avoid accidental
+        # global duplicates caused by cloning the same fixture across splits.
+        billText = bill.get("text") or ""
+        bill["text"] = re.sub(
+            r"(?im)^(\\s*(?:bill|invoice|receipt)\\s*(?:no\\.?|number|#)?\\s*[:#-]\\s*)([A-Z0-9/-]+)",
+            lambda match: f"{match.group(1)}{match.group(2)}-{claim_id}",
+            billText,
+        )
     if variant.startswith("missing:"):
         form[variant.split(":", 1)[1]] = None
     return claim
