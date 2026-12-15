@@ -59,6 +59,20 @@ class DateTimeTests(unittest.TestCase):
     def test_invalid_date_is_ignored(self):
         self.assertEqual(find_dates("31/02/2026"), [])
 
+    def test_early_morning_cab_business_reason_is_extracted(self):
+        text = """City Cabs
+Receipt No: CAB-TEST-01
+Date: 2026-05-11
+Pickup time: 02:30 AM
+Business reason: Emergency client production deployment
+Ride fare Rs 650.00
+Total Amount Rs 650.00
+"""
+        record = bill(text)
+        self.assertEqual(record.category, "cab")
+        self.assertEqual(record.bill_time, "02:30")
+        self.assertEqual(record.business_reason, "Emergency client production deployment")
+
     def test_cab_time_boundary_8_59_pm_vs_9_01_pm(self):
         self.assertEqual(bill(CAB_LATE).bill_time, "20:59")
         self.assertEqual(bill(CAB_LATE.replace("8:59 PM", "9:01 PM")).bill_time, "21:01")
