@@ -146,7 +146,15 @@ Only after review, run:
 python scripts/generate_contract_data.py --seal-test
 ```
 
-That writes `data/test_labels.csv.sha256`. The development split expands the 23 reviewed fixtures in
+That writes `data/test_labels.csv.sha256`. The committed SHA-256 fingerprint for the
+currently sealed contract test labels is:
+
+```text
+8243a934be79470b76f48e72224de1edffc966c3f9805db87dbc0e20c5e150e6
+```
+
+Commit this fingerprint file with the submission so evaluators can verify
+that the held-out labels have not changed. The development split expands the 23 reviewed fixtures in
 `tests/fixtures/fixture_claims.jsonl`, with reviewed labels in
 `tests/fixtures/fixture_labels.csv`. The independent test split contains 48
 newly authored claim scenarios in
