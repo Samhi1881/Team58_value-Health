@@ -31,13 +31,23 @@ The Compose service publishes PostgreSQL on `localhost:5432`. Local defaults are
 
 The schema and indexes are applied automatically when PostgreSQL initializes a new, empty data volume. If the volume already exists, changing the SQL files does not automatically rerun initialization scripts. Apply later schema changes with explicit migrations.
 
-## 3. Install Python dependency
+## 3. Apply schema migration to an existing database
+
+Fresh databases already include the generated `bills.manager_note` column through `sql/schema.sql`. For an existing Docker volume, apply the additive migration once:
+
+```powershell
+docker exec -i valuehealth-postgres psql -v ON_ERROR_STOP=1 -U valuehealth -d valuehealth < sql/migrations/001_add_bill_manager_note.sql
+```
+
+The migration derives the queryable column from `bills.raw_bill->>'manager_note'`; it preserves existing bill payloads.
+
+## 4. Install Python dependency
 
 ```powershell
 py -m pip install -r requirements.txt
 ```
 
-## 4. Generate and split synthetic data
+## 5. Generate and split synthetic data
 
 ```powershell
 py scripts/generate_data.py
@@ -46,7 +56,7 @@ py scripts/split_data.py
 
 The generator uses seed 58. It creates 100 claims, 100 bill records, and 50,000 synthetic history rows. The split script creates development and sealed-test claim files. Do not inspect or tune against the sealed test set during development.
 
-## 5. Load data into PostgreSQL
+## 6. Load data into PostgreSQL
 
 ```powershell
 py scripts/load_data.py
@@ -54,7 +64,7 @@ py scripts/load_data.py
 
 Expected initial load summary: 100 claims, 97 stored bills, and 50,000 history rows. Three of the generated bills are deliberate exact duplicates and are skipped by the unique duplicate-key index through conflict handling.
 
-## 6. Verify table counts
+## 7. Verify table counts
 
 ```powershell
 docker exec -it valuehealth-postgres psql -U valuehealth -d valuehealth -c "SELECT COUNT(*) FROM claims;"
@@ -64,15 +74,15 @@ docker exec -it valuehealth-postgres psql -U valuehealth -d valuehealth -c "SELE
 
 Expected counts after the seed-58 load: 100, 97, and 50,000 respectively.
 
-## 7. Run database integration tests
+## 8. Run database integration tests
 
 ```powershell
 py -m unittest discover -s tests -v
 ```
 
-The tests connect to the local database using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` if set; otherwise they use the local defaults above. The current test suite checks duplicate rejection, daily meal-cap detection, positive amount constraints, and valid category constraints.
+The tests connect to the local database using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` if set; otherwise they use the local defaults above. The current test suite checks duplicate rejection, daily meal-cap detection, generated manager-note projection, foreign keys, travel-date constraints, positive amount constraints, and valid category constraints.
 
-## 8. Useful SQL checks
+## 9. Useful SQL checks
 
 Daily meal totals above ₹800:
 
@@ -97,7 +107,7 @@ ORDER BY bill_date DESC
 LIMIT 20;
 ```
 
-## 9. Stop PostgreSQL
+## 10. Stop PostgreSQL
 
 ```powershell
 docker compose down
