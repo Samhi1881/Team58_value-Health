@@ -293,6 +293,7 @@ class ApiIntegrationTests(unittest.TestCase):
                         "bill_date": "2026-12-01",
                         "amount": 500.0,
                         "category": "meal",
+                        "itemised": True,
                     }
                 ],
             },
