@@ -34,6 +34,7 @@ def make_bill(**overrides) -> BillData:
         "category": "meal",
         "gst_number": "29ABCDE1234F1Z5",
         "raw_bill": {},
+        "itemised": True,
     }
     defaults.update(overrides)
     return BillData(**defaults)
@@ -79,6 +80,7 @@ class RuleEngineTests(unittest.TestCase):
                     category="meal",
                     amount=Decimal("650.00"),
                     raw_bill={"subtotal": 600, "tax": 50},
+                    itemised=True,
                 ),
                 make_bill(
                     bill_id="B2",
@@ -404,6 +406,7 @@ class RuleEngineTests(unittest.TestCase):
                         "subtotal": 400,
                         "tax": 50,
                     },
+                    itemised=True,
                 ),
             )
         )
@@ -528,7 +531,7 @@ class RuleEngineTests(unittest.TestCase):
             if r.id == "R14":
                 r.active = True
         res_r14 = evaluate_claim(
-            make_claim(bills=(make_bill(amount=Decimal("500.00")),)),
+            make_claim(bills=(make_bill(amount=Decimal("500.00"), itemised=False),)),
             RuleContext(policy=policy),
         )
         self.assertEqual(res_r14.decision, "needs_more_info")
