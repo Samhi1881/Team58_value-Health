@@ -19,3 +19,6 @@ FX17,reject,R10
 FX18,approve,R11
 FX19,needs_more_info,R11
 FX20,needs_more_info,R12
+FX21,needs_more_info,R13
+FX22,needs_more_info,R14
+FX23,needs_more_info,R15
