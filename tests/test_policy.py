@@ -28,12 +28,11 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(p["submit_within_days"], 30)
         self.assertEqual(self.policy.labels, ["approve", "reject", "needs_more_info"])
 
-    def test_r0_to_r12_active_and_drafts_inactive(self):
-        for n in range(13):
+    def test_r0_to_r15_active_after_kickoff(self):
+        for n in range(16):
             self.assertTrue(self.policy.is_active(f"R{n}"), f"R{n}")
         for rule_id in ("R13", "R14", "R15"):
-            self.assertFalse(self.policy.is_active(rule_id))
-            self.assertNotIn(rule_id, self.policy.ordered_active_ids())
+            self.assertIn(rule_id, self.policy.ordered_active_ids())
 
     def test_precedence_order_starts_with_completeness(self):
         self.assertEqual(self.policy.ordered_active_ids()[:3], ["R1", "R2", "R8"])
