@@ -25,7 +25,7 @@ params:
   # Maximum paid for a ticket above the employee's class, by distance on the ticket.
   train_partial_cap_by_km: [[500, 1500], [1000, 3000], [null, 5000]]   # [up to km, max INR]; null = no upper bound
   train_partial_cap_no_distance: 3000
-  # Draft-rule params (used only when R13-R15 are active).
+  # Kickoff-rule params for the active R13-R15 checks.
   meal_itemised_threshold: 400        # INR; a meal bill above this must be itemised
   hotel_max_nights_without_approval: 5
 
