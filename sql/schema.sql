@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS bills (
     amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     category TEXT NOT NULL CHECK (category IN ('meal', 'cab', 'hotel', 'train')),
     gst_number TEXT,
-    raw_bill JSONB NOT NULL DEFAULT '{}'::jsonb
+    raw_bill JSONB NOT NULL DEFAULT '{}'::jsonb,
+    manager_note TEXT GENERATED ALWAYS AS (NULLIF(BTRIM(raw_bill->>'manager_note'), '')) STORED
 );
 
 CREATE TABLE IF NOT EXISTS policy_rules (
@@ -73,5 +74,8 @@ INSERT INTO policy_rules (rule_no, description) VALUES
 ('R9', 'Bill arithmetic must be consistent'),
 ('R10', 'Claims must be submitted within 30 days'),
 ('R11', 'Alcohol and personal items are not reimbursable'),
-('R12', 'Grade-based single-bill limits require manager approval')
+('R12', 'Grade-based single-bill limits require manager approval'),
+('R13', 'Weekend bills require a manager note explaining business purpose'),
+('R14', 'Meal bills above INR 400 must be itemised'),
+('R15', 'Hotel stays longer than 5 nights require prior approval')
 ON CONFLICT (rule_no) DO NOTHING;

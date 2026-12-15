@@ -283,6 +283,7 @@ def extract_regex(text):
     category = parse_category(text)
     approval = re.search(r"\bapproval\s*(?:ref(?:erence)?|no\.?|id|#)?\s*[:#-]?\s*(?=[A-Z/-]*\d)([A-Z0-9][A-Z0-9/-]{2,})",
                          text, re.I)
+    manager_note_match = re.search(r"(?im)^\s*(?:manager\s+note|weekend\s+note)\s*[:=-]\s*(.+?)\s*$", text)
     record = BillRecord(
         vendor=parse_vendor(lines),
         bill_number=parse_bill_number(text),
@@ -298,6 +299,7 @@ def extract_regex(text):
         has_prohibited_item=bool(PROHIBITED_RE.search(text)),
         prohibited_amount=money["prohibited_amount"],
         approval_ref=approval[1] if approval else None,
+        manager_note=manager_note_match[1].strip() if manager_note_match else None,
         train_class=parse_train_class(text) if category == "train" else None,
         nights=parse_nights(text) if category == "hotel" else None,
         distance_km=parse_distance(text) if category == "train" else None,

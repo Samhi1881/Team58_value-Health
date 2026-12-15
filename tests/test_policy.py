@@ -28,12 +28,11 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(p["submit_within_days"], 30)
         self.assertEqual(self.policy.labels, ["approve", "reject", "needs_more_info"])
 
-    def test_r0_to_r12_active_and_drafts_inactive(self):
-        for n in range(13):
+    def test_r0_to_r15_active_after_kickoff(self):
+        for n in range(16):
             self.assertTrue(self.policy.is_active(f"R{n}"), f"R{n}")
         for rule_id in ("R13", "R14", "R15"):
-            self.assertFalse(self.policy.is_active(rule_id))
-            self.assertNotIn(rule_id, self.policy.ordered_active_ids())
+            self.assertIn(rule_id, self.policy.ordered_active_ids())
 
     def test_precedence_order_starts_with_completeness(self):
         self.assertEqual(self.policy.ordered_active_ids()[:3], ["R1", "R2", "R8"])
@@ -47,7 +46,8 @@ class PolicyTests(unittest.TestCase):
         r11 = self.policy.rule("R11")
         self.assertEqual((r11.decision, r11.partial, r11.alt_decision), ("approve", True, "needs_more_info"))
         order = self.policy.ordered_active_ids()
-        self.assertEqual(order[-2:], ["R11", "R3"])
+        self.assertLess(order.index("R11"), order.index("R14"))
+        self.assertLess(order.index("R14"), order.index("R3"))
 
     def test_train_allowed_class_pays_full_ticket(self):
         self.assertEqual(self.policy.train_payable("G1", "3A", 2000), (2000, False))

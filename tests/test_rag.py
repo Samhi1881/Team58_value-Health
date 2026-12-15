@@ -23,7 +23,7 @@ class RetrievalTests(unittest.TestCase):
         cls.keyword = KeywordRetriever(cls.chunks)
 
     def test_one_chunk_per_active_rule_without_r0(self):
-        self.assertEqual(sorted(self.chunks, key=lambda r: int(r[1:])), [f"R{n}" for n in range(1, 13)])
+        self.assertEqual(sorted(self.chunks, key=lambda r: int(r[1:])), [f"R{n}" for n in range(1, 16)])
         self.assertIn("R13", build_chunks(include_inactive=True))
 
     def test_tokenize_plural_and_stopwords(self):

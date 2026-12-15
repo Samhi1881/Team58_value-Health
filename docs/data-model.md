@@ -10,7 +10,7 @@ The checker needs relational integrity between employees, claims, bills and deci
 |---|---|---|
 | `employees` | Fictional employee identifier and grade | Primary key; grade CHECK |
 | `claims` | Employee trip and submission details | Employee foreign key; grade and travel-date CHECK constraints |
-| `bills` | Extracted bill fields and raw bill payload | Claim foreign key; positive amount and category CHECK constraints; JSONB payload |
+| `bills` | Extracted bill fields and raw bill payload | Claim foreign key; positive amount and category CHECK constraints; JSONB payload; generated `manager_note` column |
 | `policy_rules` | Stable policy rule identifiers | Primary key referenced by decisions |
 | `decisions` | Decision, rule number and reason | Claim and policy-rule foreign keys; allowed-decision CHECK |
 | `audit_log` | Decision activity and structured details | Claim foreign key; JSONB details |
@@ -27,6 +27,21 @@ The checker needs relational integrity between employees, claims, bills and deci
 - `idx_bills_meal_employee_date` is a partial index for meal bills, supporting meal-related queries.
 - `idx_history_employee_date` supports employee history lookups ordered by bill date.
 - `idx_history_duplicate_lookup` supports duplicate lookup against historical records.
+- `bills.manager_note` is a stored generated column derived from `raw_bill->>'manager_note'`. JSONB remains the source of truth, while SQL can query the normalized note without application-side JSON parsing.
+
+## Kickoff data-layer change: manager note
+
+Migration: `sql/migrations/001_add_bill_manager_note.sql`. It adds a stored generated `bills.manager_note` column derived from the existing JSONB payload. Existing rows are backfilled by PostgreSQL; no bill payload rewrite or API contract change is required. Fresh databases get the same column from `sql/schema.sql`.
+
+The field supports the weekend-note policy check (R13) and a direct SQL query:
+
+```sql
+SELECT bill_id, claim_id, bill_date, manager_note
+FROM bills
+WHERE manager_note IS NOT NULL;
+```
+
+The application continues to preserve the original note in `raw_bill`, which is what the current rule engine reads. The generated column is a queryable projection, not a second independently writable copy. It is deliberately not indexed: the current synthetic bill table is small, and an index should only be added if measured query plans on representative data justify it.
 
 ## Daily meal cap query
 
@@ -57,19 +72,68 @@ ORDER BY bill_date DESC
 LIMIT 20;
 ```
 
-Observed local single-run timings (2026-12-14):
+Observed local single-run timings:
 
-| Plan | Access path | Execution time |
-|---|---|---:|
-| Normal planner | Backward Index Scan using `idx_history_employee_date` | 36.438 ms |
-| Sequential scan forced for comparison | Seq Scan + Sort | 396.596 ms |
+| Run date | Plan | Access path | Execution time |
+|---|---|---|---:|
+| 2026-12-14 | Normal planner | Backward Index Scan using `idx_history_employee_date` | 36.438 ms |
+| 2026-12-14 | Sequential scan forced for comparison | Seq Scan + Sort | 396.596 ms |
+| 2026-12-15 | Normal planner | Backward Index Scan using `idx_history_employee_date` | 14.606 ms |
+| 2026-12-15 | Index scans disabled | Seq Scan + top-N Sort | 236.539 ms |
 
-The forced sequential scan examined 50,000 rows and removed 49,888 rows using the employee filter. The normal plan used the employee/date index and avoided a separate sort. These are single-run local observations, not a controlled benchmark or guaranteed speedup; cache state and machine load affect timings.
-
-A prior experiment with regular index scans disabled still used a Bitmap Index Scan. That plan is not a sequential scan and should not be presented as one.
+For the 2026-12-15 comparison, the sequential scan examined all 50,000 rows,
+removed 49,888 rows using the employee filter, and sorted the 112 matching rows
+to return the newest 20. The normal index-backed plan returned 20 rows in index
+order without a separate sort. The observed execution times in that pair differ
+by approximately 16.2x. These are individual local observations, not a
+controlled benchmark or guaranteed speedup; cache state, machine load and
+planning overhead affect timings. The 2026-12-14 results are retained as
+historical observations.
 
 For reproducible setup and test commands, see [runbook.md](runbook.md). Detailed dataset provenance and duplicate examples are in [../DATA.md](../DATA.md).
 
 ## Limitations and next work
 
-The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The project brief also calls for a migration/data-layer change announced at kickoff; coordinate the chosen new field or query pattern with the team before implementing it.
+The initial generator creates fictional structured bill records, not scanned PDF images or OCR noise. The history index experiment currently demonstrates the employee/date lookup; duplicate lookup and other high-value query plans should also be captured. The kickoff data-layer change is implemented as the generated `bills.manager_note` projection; its correctness is covered by the database integration test.
+
+
+### Claims by employee and travel date
+
+The query on the 100-row `claims` table filters by `employee_id` and
+`travel_start`, orders by `travel_start DESC`, and limits the result to 20.
+The table has `idx_claims_employee_dates` on
+`(employee_id, travel_start, travel_end)`.
+
+| Run | Planner access path | Rows returned | Rows removed by filter | Execution time |
+|---|---|---:|---:|---:|
+| Before `ANALYZE claims` | Seq Scan + Sort | 8 | 92 | 3.824 ms |
+| After `ANALYZE claims` | Seq Scan + Sort | 8 | 92 | 0.305 ms |
+
+The planner chose a sequential scan both times because the table is small;
+these plans do not demonstrate use of the claims index. The timing difference
+is a single-run observation and should not be attributed to the index or
+statistics refresh.
+
+
+### Historical duplicate lookup
+
+A duplicate-key lookup on the 50,000-row claims_history table uses the composite expression index idx_history_duplicate_lookup on (lower(vendor), bill_number, bill_date, amount). PostgreSQL selected an Index Scan using this index. The observed execution time was 3.192 ms (planning time 12.586 ms); zero rows matched the tested key (Cedar Stay / BILL-00019 / 2026-06-09 / 650). This confirms index selection, not the existence of a matching historical record. It is a single local observation, not a controlled benchmark.
+
+
+### Latest 50,000-row history index recheck (2026-12-15)
+
+After checking the PostgreSQL catalog, all eight relevant indexes on
+`claims`, `bills`, and `claims_history` reported both
+`indisvalid = true` and `indisready = true`. The history lookups were then
+rerun:
+
+| Query | Planner access path | Rows returned | Planning time | Execution time |
+|---|---|---:|---:|---:|
+| Employee/date lookup for EMP025, newest 20 rows | Backward Index Scan using `idx_history_employee_date` | 20 | 5.650 ms | 6.023 ms |
+| Historical duplicate lookup for Cedar Stay / BILL-00019 / 2026-06-09 / 650 | Index Scan using `idx_history_duplicate_lookup` | 0 | 6.708 ms | 2.772 ms |
+
+The historical duplicate lookup returned zero rows because the tested key was
+not present in `claims_history`; PostgreSQL still selected the intended
+expression index. These are single-run local observations, not a controlled
+benchmark or guaranteed timings. Earlier observations above are retained as
+historical results.

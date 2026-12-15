@@ -27,7 +27,7 @@ CLAIMS, LABELS = FIX / "fixture_claims.jsonl", FIX / "fixture_labels.csv"
 class FixtureTests(unittest.TestCase):
     def test_twenty_labelled_fixtures(self):
         claims, labels = load_claims(CLAIMS), load_labels(LABELS)
-        self.assertEqual(len(claims), 20)
+        self.assertEqual(len(claims), 23)
         self.assertEqual({c["claim_id"] for c in claims}, set(labels))
 
     def test_fixture_meal_cap_case_really_exceeds_cap(self):
@@ -135,7 +135,7 @@ class CheckPredictionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(check(CLAIMS, self.write(tmp, good)), [])
             self.assertIn("header", check(CLAIMS, self.write(tmp, good, header=("id", "d", "r", "x")))[0])
-            bad = good[:-1] + [(ids[-1], "maybe", "R13", " ")]
+            bad = good[:-1] + [(ids[-1], "maybe", "R99", " ")]
             problems = " ".join(check(CLAIMS, self.write(tmp, bad)))
             for text in ("invalid decision", "not active", "reason"):
                 self.assertIn(text, problems)
@@ -172,7 +172,7 @@ class RunEvalGuardTests(unittest.TestCase):
         self.hash.write_text(f"{sha256_file(LABELS)}  labels.csv\n")
         with mock.patch("sys.stdout"):
             results = run_eval.main(self.args + ["--final"])
-        self.assertEqual(results["system"]["n"], 20)
+        self.assertEqual(results["system"]["n"], 23)
         entry = json.loads(self.log.read_text().splitlines()[-1])
         self.assertEqual(entry["labels_sha256"], sha256_file(LABELS))
 
